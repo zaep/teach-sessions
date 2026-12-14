@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lesson 2 · Choosing seams</title>
+<link rel="stylesheet" href="../assets/style.css">
+<link rel="stylesheet" href="../assets/quiz.css">
+<link rel="stylesheet" href="../assets/reveal.css">
+<script src="../assets/quiz.js" defer></script>
+<script src="../assets/reveal.js" defer></script>
+</head>
+<body>
+<main>
+
+<nav class="course">TDD for working with agents · Lesson 2 of ~6 · <a href="0001-the-loop-and-the-one-rule.html">← lesson 1</a> · <a href="../reference/tdd-cheatsheet.html">cheat sheet</a></nav>
+
+<h1>Choosing seams</h1>
+<p class="subtitle">How to answer "What's the public interface, and which seams should we test?" with a verdict and one line per seam.</p>
+
+<p>Last lesson ended with one rule: <em>test behaviour through the public interface</em>. But a real feature has <em>several</em> public interfaces stacked inside each other. Your agent will list a few and ask which ones to test. By the end of this lesson you'll be able to answer in four lines. It takes about fifteen minutes.</p>
+
+<h2>1 · What a seam is</h2>
+
+<p>The word comes from Michael Feathers: <q>A seam is a place where you can alter behavior in your program without editing in that place.</q> (<a href="https://www.informit.com/articles/article.aspx?p=359417&amp;seqNum=2">Working Effectively with Legacy Code</a>). Think of a function that takes a payment gateway as an argument. You can pass it a different gateway without editing the function.</p>
+
+<p>Pocock's <code>/tdd</code> skill uses the word from the test's side: <q>A seam is the public boundary you test at: the interface where you observe behavior without reaching inside.</q> His <code>codebase-design</code> skill connects the two: a seam is <q>the location at which a module's interface lives.</q><span class="sidenote"><strong>Module</strong>, in Pocock's vocabulary, is "anything with an interface and an implementation": a function, a class, a package. Size doesn't matter.</span></p>
+
+<div class="key">A seam is a <strong>place</strong> where a module's interface lives. A test standing there can <strong>observe</strong> what the module does, and sometimes <strong>swap</strong> what it depends on, without touching anything inside.</div>
+
+<p>This lesson is about observing. Swapping (fakes, mocks) is lesson 3.</p>
+
+<h2>2 · One feature, several seams</h2>
+
+<p>Here's checkout, built on top of last lesson's cart. Each dashed line is a candidate seam.</p>
+
+<pre>def checkout(cart, gateway) -> Receipt:        # ← seam A
+    total = cart.total()                         # ← seam B: Cart (add, apply_coupon, total)
+    charge = gateway.charge(total)               # ← seam D: the payment provider
+    return Receipt(total=total, charge_id=charge.id)
+
+class Cart:
+    def total(self):
+        return self._round_to_cents(self._apply_discount(self._subtotal()))
+    def _round_to_cents(self, amount): ...       # ← "seam" C? (private helper)</pre>
+
+<figure>
+<svg viewBox="0 0 640 210" role="img" aria-label="Nested modules: checkout contains Cart, which contains a private rounding helper. The payment gateway sits outside, at a system boundary.">
+  <g font-family="Georgia, serif" font-size="14">
+    <rect x="10" y="20" width="440" height="175" fill="none" stroke="#1d1d1b" stroke-width="2"/>
+    <text x="24" y="42">A · checkout(cart, gateway)</text>
+    <text x="24" y="60" font-size="12" fill="#2f6b3a">public · whole purchase · the critical path</text>
+    <rect x="40" y="80" width="300" height="100" fill="none" stroke="#1d1d1b" stroke-width="1.5"/>
+    <text x="54" y="100">B · Cart: add, apply_coupon, total</text>
+    <text x="54" y="117" font-size="12" fill="#2f6b3a">public · all the pricing rules</text>
+    <rect x="70" y="132" width="240" height="38" fill="#f3f1e7" stroke="#d8d4c8"/>
+    <text x="84" y="156" fill="#6b6760">C · _round_to_cents  (private)</text>
+    <rect x="490" y="80" width="140" height="70" fill="none" stroke="#a3341f" stroke-dasharray="6 4" stroke-width="1.5"/>
+    <text x="560" y="106" text-anchor="middle" fill="#a3341f">D · gateway</text>
+    <text x="560" y="124" text-anchor="middle" font-size="12" fill="#a3341f">Stripe, outside</text>
+    <text x="560" y="140" text-anchor="middle" font-size="12" fill="#a3341f">your code</text>
+    <line x1="450" y1="115" x2="488" y2="115" stroke="#6b6760"/>
+  </g>
+</svg>
+<figcaption>Nested modules. The further out the seam, the more behaviour one test covers; the further in, the more precisely a failure points at the cause.</figcaption>
+</figure>
+
+<p>Now the answer your agent wants, one line per seam: what a test there <em>catches</em> and what it <em>misses</em>.</p>
+
+<dl>
+  <dt><span class="green">Accept</span> A · <code>checkout()</code></dt>
+  <dd>Catches: the whole purchase is wired right (the total that's charged is the total on the receipt). Misses: <em>which</em> pricing rule broke when it goes red; needs a stand-in for the gateway (lesson 3).</dd>
+  <dt><span class="green">Accept</span> B · <code>Cart</code></dt>
+  <dd>Catches: pricing rules and their edge cases (empty cart, expired coupon, rounding), fast and cheaply. Misses: whether checkout actually charges that total.</dd>
+  <dt><span class="red">Reject</span> C · <code>_round_to_cents</code></dt>
+  <dd>Private helper. Its behaviour is visible through <code>Cart.total()</code>, so test it there with a price like 9.995. A test here would break on a harmless rewrite.</dd>
+  <dt><span class="red">Don't test</span> D · the gateway</dt>
+  <dd>That's Stripe's code, not yours. It's where you <em>swap in</em> a stand-in so A can run (lesson 3), not something your tests check.</dd>
+</dl>
+
+<p>Google's testing guide gives the rule that rejects C: <q>If a method or class exists only to support one or two other classes (i.e., it is a "helper class"), it probably shouldn't be considered its own unit, and its functionality should be tested through those classes instead of directly.</q> (<a href="https://abseil.io/resources/swe-book/html/ch12.html#test_via_public_apis">Software Engineering at Google, ch. 12</a>)</p>
+
+<h2>3 · The trade-off, and four questions</h2>
+
+<p>Why accept <em>both</em> A and B instead of just one? Because outer and inner seams fail in different ways.</p>
+
+<table class="tradeoff">
+  <thead><tr><th></th><th>Outer seam (A)</th><th>Inner public seam (B)</th></tr></thead>
+  <tbody>
+    <tr><td>Covers</td><td>how the parts fit together</td><td>one module's rules in depth</td></tr>
+    <tr><td>When red, tells you</td><td>"something in checkout broke"</td><td>"the coupon rule broke"</td></tr>
+    <tr><td>Edge cases</td><td>costly: each needs a full purchase</td><td>cheap: one line of setup each</td></tr>
+    <tr><td>Refactoring freedom</td><td>maximum</td><td>everything inside <code>Cart</code></td></tr>
+  </tbody>
+</table>
+
+<p>The usual good answer is exactly that pair: <strong>one outer seam for the critical path, plus a seam on the module where the complex logic lives.</strong> Pocock's skill states the goal: agreeing seams up front is <q>how testing effort lands on the critical paths and complex logic instead of every edge case.</q></p>
+
+<p>When the agent proposes a seam, run it through four questions:</p>
+<ol class="steps">
+  <li><strong>Would a real caller use it?</strong> If only its own class calls it, reject it and test through the caller.</li>
+  <li><strong>Is there real behaviour behind it?</strong> Pocock calls this <em>depth</em>: <q>a lot of behaviour behind a small interface</q>. A seam on a thin pass-through tests almost nothing.</li>
+  <li><strong>Would a test here survive rewriting the internals?</strong> If not, it's implementation-coupled (lesson 1).</li>
+  <li><strong>Does it guard a critical path or complex logic?</strong> If neither, it may not be worth a test at all.</li>
+</ol>
+
+<p class="callout">Pocock's <code>codebase-design</code> skill has a sharp warning sign: <q>If you want to test past the interface, the module is probably the wrong shape.</q> When your agent says "we need to test this private helper directly", the right reply is often "then it should be its own public module", not "OK".</p>
+
+<h2>4 · Your turn: a new feature</h2>
+
+<p>A library app. When a member returns a book, <code>return_book(loan_id)</code> marks the loan returned, works out any late fee, and emails a receipt. The agent proposes these seams. Give a verdict on each, from memory.</p>
+
+<pre>def return_book(loan_id) -> Return:                # public: the "Return" button calls this
+    loan = loans.get(loan_id)                        # loans: your database repository
+    days = _days_between(loan.due, today())          # private helper
+    fee = late_fee(days, loan.member.type)           # public: billing module also uses it
+    loans.mark_returned(loan_id, fee)
+    email.send_receipt(loan.member, fee)             # email: external provider
+    return Return(loan_id, fee)
+
+def late_fee(days_late, member_type) -> Decimal: ... # students half price, cap at 20.00, 3-day grace</pre>
+
+<div class="quiz" data-correct="1">
+  <p class="q">Seam: <code>return_book(loan_id)</code></p>
+  <ol class="options">
+    <li>Reject: too broad to be useful</li>
+    <li>Accept: covers the critical user path</li>
+    <li>Reject: it touches the database layer</li>
+    <li>Accept: it is the smallest function</li>
+  </ol>
+  <div class="why">Returning a book is the thing users do. One test here proves the parts fit: fee computed, loan marked, receipt sent. Touching the database is a reason to think about stand-ins (lesson 3), not to skip the seam.</div>
+</div>
+
+<div class="quiz" data-correct="3">
+  <p class="q">Seam: <code>late_fee(days_late, member_type)</code></p>
+  <ol class="options">
+    <li>Reject: return_book already covers this logic</li>
+    <li>Reject: pure functions need no tests</li>
+    <li>Accept: every function deserves a test</li>
+    <li>Accept: complex rules, cheap edge cases</li>
+  </ol>
+  <div class="why">Grace period, student discount and cap combine into many edge cases. Here each is one line; through <code>return_book</code> each needs a whole loan. It's also public (billing calls it), so it passes question 1. "Every function deserves a test" is the wrong reason: <code>_days_between</code> doesn't get one.</div>
+</div>
+
+<div class="quiz" data-correct="0">
+  <p class="q">Seam: <code>_days_between(due, today)</code></p>
+  <ol class="options">
+    <li>Reject: private helper, reached through late_fee</li>
+    <li>Accept: date arithmetic breaks very easily</li>
+    <li>Accept: small functions make precise tests</li>
+    <li>Reject: dates cannot be tested reliably</li>
+  </ol>
+  <div class="why">Only <code>return_book</code> calls it: a helper. Test the tricky dates (returned on the due date, one day late) through the public seams. The worry about "today" is real, and lesson 3 handles it: time is something you swap.</div>
+</div>
+
+<div class="quiz" data-correct="2">
+  <p class="q">The agent's test for <code>return_book</code> ends with <code>db.query("SELECT returned FROM loans WHERE id=1")</code>.</p>
+  <ol class="options">
+    <li>Accept: databases are the real truth</li>
+    <li>Accept: it proves the save worked</li>
+    <li>Reject: side channel, use loans.get instead</li>
+    <li>Reject: databases should never be tested</li>
+  </ol>
+  <div class="why">It reaches behind the interface to check storage, so renaming a column breaks it with no bug. Read the result back the way a caller would, through <code>loans.get(loan_id)</code> or the returned <code>Return</code>.</div>
+</div>
+
+<div class="quiz" data-correct="3">
+  <p class="q"><em>(From lesson 1.)</em> The agent's late-fee test computes <code>expected = (days - 3) * DAILY_RATE</code>. What's wrong?</p>
+  <ol class="options">
+    <li>Nothing: it matches the spec formula</li>
+    <li>It should mock the fee calculator</li>
+    <li>It misses the student member type</li>
+    <li>Tautological: recomputes the answer like code</li>
+  </ol>
+  <div class="why">It repeats the code's formula, so if the formula is wrong, both are wrong together. Use a worked literal: 5 days late, adult → 2 chargeable days → e.g. <code>Decimal("1.00")</code>.</div>
+</div>
+
+<div class="quiz" data-correct="0">
+  <p class="q">A <code>return_book</code> test goes red. Compared with a red <code>late_fee</code> test, it tells you…</p>
+  <ol class="options">
+    <li>less about which rule actually broke</li>
+    <li>more about which rule actually broke</li>
+    <li>nothing at all, since outer tests flake</li>
+    <li>exactly the same, since both are public</li>
+  </ol>
+  <div class="why">Outer seams cover more but point less precisely. That's why you usually want both: outer for wiring, inner for rules.</div>
+</div>
+
+<p id="quiz-score"></p>
+
+<div class="reveal">
+  <p class="prompt">Now write the actual reply you'd send the agent: a verdict and a one-line "catches / misses" for each seam, plus anything you'd <em>add</em>. Four or five lines.</p>
+  <div class="model">
+<pre>Accept return_book: catches the return flow wired end to end (fee stored, receipt sent);
+  misses which fee rule broke. Use stand-ins for email (and loans if no test DB).
+Accept late_fee: catches grace period, student rate, cap and their combinations cheaply;
+  misses whether return_book stores and emails that fee.
+Reject _days_between: private helper. Cover due-date / one-day-late cases via late_fee
+  or return_book. Control "today" so those tests are repeatable.
+Reject the SQL check: side channel. Assert via loans.get(loan_id) or the returned Return.
+Add: none. Don't test the email provider itself; it's outside our code.</pre>
+  <p>Compare: did you give a reason for each, not just a verdict? Did you spot that "today" makes the date tests unrepeatable? That last point is lesson 3.</p>
+  </div>
+</div>
+
+<h2>5 · Try it on your own code <span style="font-size:0.9rem;color:var(--muted)">(optional, 5 minutes)</span></h2>
+
+<p>I read your <code>examples/lesson1/cart.py</code>. It has a real bug that your two tests miss. Find it the TDD way:</p>
+<ol class="steps">
+  <li>Add this test to <code>test_cart.py</code>. Its name says the behaviour, and it only uses the public interface:
+<pre>def test_a_new_cart_starts_empty_even_after_another_was_used():
+    Cart().add("book", price=20)
+    assert Cart().total() == 0</pre></li>
+  <li>Run <code>python -m pytest</code>. <span class="red">Red</span>: the new cart totals 20.</li>
+  <li>The cause: <code>items = []</code> sits on the <em>class</em>, so every cart shares one list. Your earlier tests passed only because the empty-cart test happened to run first. Move it into <code>__init__</code> as <code>self.items = []</code>. <span class="green">Green</span>.</li>
+</ol>
+<p>Notice what you <em>didn't</em> do: check <code>cart.items</code>. The bug was visible at the seam, through <code>total()</code>.</p>
+
+<div class="callout">
+<strong>Primary source:</strong> read the section <a href="https://abseil.io/resources/swe-book/html/ch12.html#test_via_public_apis"><em>Test via Public APIs</em></a> in <em>Software Engineering at Google</em>, ch. 12 (about 10 minutes). Its three rules of thumb about what counts as a "unit" are this lesson's four questions in Google's words. For the origin of the word, see Feathers' <a href="https://www.informit.com/articles/article.aspx?p=359417&amp;seqNum=2"><em>Seams</em></a> excerpt.
+</div>
+
+<footer class="lesson-end">
+<p><strong>Stuck or curious?</strong> Ask me (your agent) anything: "what if there's no outer function, just a web endpoint?", "is a class a seam or is each method one?", "what if the complex logic is inside a private method?". Your questions shape the next lesson.</p>
+<p>Reference: <a href="../reference/tdd-cheatsheet.html">TDD cheat sheet</a> · Previous: <a href="0001-the-loop-and-the-one-rule.html">Lesson 1 · The loop and the one rule</a> · Next: <em>Lesson 3 · Stand-ins at the edges: fakes, stubs and mocks</em> (coming next session)</p>
+</footer>
+
+</main>
+</body>
+</html>

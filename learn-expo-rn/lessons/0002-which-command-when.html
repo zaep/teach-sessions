@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lesson 2 · Which command when</title>
+<link rel="stylesheet" href="../assets/course.css">
+<script src="../assets/quiz.js" defer></script>
+</head>
+<body>
+<main>
+
+<p class="kicker">Lesson 2 · about 10 minutes</p>
+<h1>Which command when</h1>
+<p class="subtitle">Four everyday commands, chosen by one question: what changed?</p>
+
+<p class="mission">Why this matters for you: when you pull an agent's change, you need to know whether to just keep Metro running, reinstall packages, or rebuild the APK. Picking wrong costs you either a ten-minute Gradle build you didn't need, or a crash you don't understand.</p>
+
+<h2>The one idea</h2>
+
+<p class="big-idea">Ask <em>what changed</em>, and where it lives (<a href="0001-what-runs-where.html">Lesson 1</a>). JavaScript-only changes need <span class="pc">Metro</span>. Anything native, meaning a native library, <code>app.json</code>, or the SDK version, needs a new <span class="phone">APK</span> from Gradle<a class="cite" href="https://docs.expo.dev/develop/development-builds/introduction/#rebuild-when-native-code-changes">1</a>.</p>
+
+<h2>The four commands</h2>
+
+<table>
+  <thead><tr><th>Command</th><th>What it does</th><th>uv equivalent</th></tr></thead>
+  <tbody>
+    <tr>
+      <td><code>npm ci</code></td>
+      <td>Installs <code>node_modules/</code> exactly as <code>package-lock.json</code> says. Errors if the lockfile and <code>package.json</code> disagree, and never writes to either<a class="cite" href="https://docs.npmjs.com/cli/v10/commands/npm-ci#description">2</a>.</td>
+      <td><code>uv sync --locked</code></td>
+    </tr>
+    <tr>
+      <td><code>npx expo install &lt;pkg&gt;</code></td>
+      <td>Adds a package, picking a version known to work with your Expo SDK, then calls npm to install it<a class="cite" href="https://docs.expo.dev/more/expo-cli/#install">3</a>. Use it instead of <code>npm install</code> for Expo and native packages.</td>
+      <td><code>uv add</code>, with a curated version pin</td>
+    </tr>
+    <tr>
+      <td><code>npx expo start</code></td>
+      <td>Starts Metro on your PC. The dev build already on your phone connects to it and picks up every save<a class="cite" href="https://docs.expo.dev/develop/development-builds/introduction/#rebuild-when-native-code-changes">1</a>.</td>
+      <td>A dev server with auto-reload</td>
+    </tr>
+    <tr>
+      <td><code>npx expo prebuild --clean</code><br><code>npx expo run:android --device</code></td>
+      <td><b>The rebuild.</b> Regenerates <code>android/</code> from <code>app.json</code>, compiles a debug APK with Gradle, installs it on the phone and starts Metro<a class="cite" href="https://docs.expo.dev/guides/local-app-development/#local-app-compilation">4</a>. <code>--device</code> picks your phone over an emulator.</td>
+      <td>Rebuilding a Docker image</td>
+    </tr>
+  </tbody>
+</table>
+
+<p>Two smaller ones: <code>npm run &lt;name&gt;</code> runs an entry from the <code>"scripts"</code> field of <code>package.json</code>, with your project's tools on the PATH<a class="cite" href="https://docs.npmjs.com/cli/v10/using-npm/scripts#path">5</a>; we'll read the real scripts once your project exists. And <code>npx create-expo-app@latest</code> scaffolds a new project, once<a class="cite" href="https://docs.expo.dev/get-started/create-a-project/">6</a>.</p>
+
+<div class="analogy">
+  <code>npx expo …</code> behaves like <code>uv run</code>: <code>npx</code> uses the copy of the Expo CLI in your project's <code>node_modules/</code><a class="cite" href="https://docs.npmjs.com/cli/v10/commands/npx#description">7</a>, so the CLI version always matches the project. There's nothing to install globally.
+</div>
+
+<h3>The decision, in order</h3>
+<ol class="flow">
+  <li><span class="if">Did <code>package-lock.json</code> change (e.g. you pulled)?</span><span class="then"><code>npm ci</code>, then keep going</span></li>
+  <li><span class="if">Did a native library, <code>app.json</code> or the SDK version change?</span><span class="then">rebuild</span></li>
+  <li><span class="if">Only <code>.ts</code> / <code>.tsx</code> files changed?</span><span class="then"><code>npx expo start</code></span></li>
+</ol>
+<p>Step 1 can lead into step 2: a new native library shows up in the lockfile <em>and</em> needs a rebuild. Installing it on your PC doesn't put its native code into the APK already on the phone.</p>
+
+<hr>
+
+<section>
+<h2>Practice 1 · What do you run?</h2>
+<p>Pick the command for each situation. "rebuild" means <code>prebuild --clean</code> + <code>run:android</code>. <span class="score"></span></p>
+
+<div class="exercise sorter" data-buckets="npm ci|expo install|expo start|rebuild">
+  <div class="card" data-answer="npm ci">
+    <span class="label">Fresh clone on a new laptop: you need <code>node_modules/</code> to match the lockfile exactly.</span>
+    <span class="why"><code>npm ci</code> reproduces the lockfile and refuses to quietly change it. (You'd then rebuild, since <code>android/</code> is gitignored.)</span>
+  </div>
+  <div class="card" data-answer="npm ci">
+    <span class="label">You pulled a commit whose only change is <code>package-lock.json</code> bumping a pure-JavaScript library.</span>
+    <span class="why">Sync <code>node_modules/</code> to the lockfile. No native code changed, so no rebuild.</span>
+  </div>
+  <div class="card" data-answer="expo install">
+    <span class="label">You want to add <code>expo-audio</code> to the project.</span>
+    <span class="why"><code>npx expo install expo-audio</code> picks the version that matches your SDK. (A rebuild comes next, because it has native code.)</span>
+  </div>
+  <div class="card" data-answer="rebuild">
+    <span class="label"><code>expo-audio</code> is now in <code>package.json</code>, but the dev build on your phone was built last week.</span>
+    <span class="why">The installed APK doesn't contain <code>expo-audio</code>'s native code. Only Gradle can add it.</span>
+  </div>
+  <div class="card" data-answer="expo start">
+    <span class="label">You edited the button text in <code>app/index.tsx</code>.</span>
+    <span class="why">Pure JS change: Metro rebundles and the dev build reloads. No Gradle.</span>
+  </div>
+  <div class="card" data-answer="rebuild">
+    <span class="label">An agent changed the app's name and added a permission in <code>app.json</code>.</span>
+    <span class="why"><code>app.json</code> feeds prebuild, which generates the native project. Native config means a rebuild.</span>
+  </div>
+  <div class="card" data-answer="expo start">
+    <span class="label">Morning. The dev build is on the phone, nothing native changed, Metro isn't running.</span>
+    <span class="why">Start Metro and the dev build connects to it. Without Metro you'd see the "can't connect" screen.</span>
+  </div>
+  <div class="card" data-answer="rebuild">
+    <span class="label">An agent upgraded the project to a newer Expo SDK version.</span>
+    <span class="why">An SDK upgrade changes native code across the board. The docs list it as a rebuild trigger.</span>
+  </div>
+</div>
+<button class="reset">Reset and try again</button>
+</section>
+
+<section>
+<h2>Practice 2 · Why, not just what</h2>
+<p>The last question revisits Lesson 1. <span class="score"></span></p>
+
+<div class="mcq">
+  <p class="q">Why <code>npx expo install expo-sqlite</code> rather than <code>npm install expo-sqlite</code>?</p>
+  <div class="options">
+    <button data-correct>It picks a version that fits your SDK</button>
+    <button>It compiles the native code for the phone</button>
+    <button>It installs the package straight onto the phone</button>
+    <button>It avoids writing anything into the lock file</button>
+  </div>
+  <p class="why">Expo keeps a list of versions known to work with each SDK. It still uses npm underneath, so <code>package.json</code> and the lockfile are updated as usual. Nothing reaches the phone until a rebuild.</p>
+</div>
+
+<div class="mcq">
+  <p class="q">On a fresh clone, why prefer <code>npm ci</code> over <code>npm install</code>?</p>
+  <div class="options">
+    <button data-correct>It installs exactly what the lockfile pins</button>
+    <button>It upgrades every package to its newest</button>
+    <button>It also builds the APK with Gradle</button>
+    <button>It installs packages globally for every project</button>
+  </div>
+  <p class="why"><code>npm ci</code> deletes <code>node_modules/</code>, installs exactly what the lockfile pins, and errors instead of editing it, much like <code>uv sync --locked</code>.</p>
+</div>
+
+<div class="mcq">
+  <p class="q">An agent's PR adds <code>expo-audio</code> and a screen that plays a chime. You run <code>npm ci</code> and <code>npx expo start</code>, and the chime screen errors. Most likely cause?</p>
+  <div class="options">
+    <button data-correct>The installed dev build predates expo-audio</button>
+    <button>Metro cannot bundle any audio files</button>
+    <button>The lockfile needs deleting and regenerating</button>
+    <button>Hermes plays sound only in releases</button>
+  </div>
+  <p class="why">The JS calling <code>expo-audio</code> arrived through Metro, but the native half isn't in the APK yet. Fix: <code>prebuild --clean</code> + <code>run:android</code>. This is the most common "works in the PR, breaks on my phone" bug.</p>
+</div>
+
+<div class="mcq">
+  <p class="q">You ran <code>npx expo start</code>. Where does Metro run, and what does it send?</p>
+  <div class="options">
+    <button data-correct>On the PC, sending the JS bundle</button>
+    <button>On the phone, sending the native APK</button>
+    <button>On the PC, sending a fresh APK</button>
+    <button>On the phone, sending TypeScript to Gradle</button>
+  </div>
+  <p class="why">Metro is a Node tool on your PC. It sends the type-stripped JavaScript bundle to the dev build. APKs come only from Gradle.</p>
+</div>
+<button class="reset">Reset and try again</button>
+</section>
+
+<hr>
+
+<div class="source">
+  <a href="https://docs.expo.dev/develop/development-builds/introduction/">Expo: Introduction to development builds</a>, especially the part on when to rebuild. Then keep the <a href="https://docs.expo.dev/more/expo-cli/">Expo CLI reference</a> at hand for flags.
+</div>
+
+<p>Cheat sheets: <a href="../reference/commands.html">Which command when</a> · <a href="../reference/what-runs-where.html">What runs where</a>.</p>
+
+<p class="ask">Anything fuzzy? Ask me in the chat. For example: "what exactly does <code>prebuild --clean</code> throw away?"</p>
+
+<nav class="nav">
+  <a href="0001-what-runs-where.html">← Lesson 1: What runs where</a>
+  <a href="0003-reading-package-json.html">Next: Reading your package.json →</a>
+</nav>
+
+<p style="font-size:.8rem;color:var(--muted)">Sources: [1] <a href="https://docs.expo.dev/develop/development-builds/introduction/#rebuild-when-native-code-changes">Expo dev builds: rebuild when native code changes</a> · [2] <a href="https://docs.npmjs.com/cli/v10/commands/npm-ci#description">npm ci</a> · [3] <a href="https://docs.expo.dev/more/expo-cli/#install">Expo CLI: install</a> · [4] <a href="https://docs.expo.dev/guides/local-app-development/#local-app-compilation">Expo local app compilation</a> · [5] <a href="https://docs.npmjs.com/cli/v10/using-npm/scripts#path">npm scripts: path</a> · [6] <a href="https://docs.expo.dev/get-started/create-a-project/">Expo: create a project</a> · [7] <a href="https://docs.npmjs.com/cli/v10/commands/npx#description">npx</a></p>
+
+</main>
+</body>
+</html>

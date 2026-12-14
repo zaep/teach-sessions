@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lesson 1 · What runs where</title>
+<link rel="stylesheet" href="../assets/course.css">
+<script src="../assets/quiz.js" defer></script>
+</head>
+<body>
+<main>
+
+<p class="kicker">Lesson 1 · about 10 minutes</p>
+<h1>What runs where</h1>
+<p class="subtitle">Two machines, two moments: build time on your PC, run time on the phone.</p>
+
+<p class="mission">Why this matters for you: when an agent's change lands, the first question in review is <em>where will this code run?</em> Get that right and most "why doesn't this work" bugs explain themselves.</p>
+
+<h2>The one idea</h2>
+
+<p class="big-idea">Everything you install on your PC (Node, npm, the JDK, Gradle) is <span class="pc">build-time tooling</span>. None of it goes to the phone. What reaches the phone is the <span class="phone">APK</span>, plus, during development, a JavaScript bundle streamed from your PC.</p>
+
+<div class="machines">
+  <div class="machine pc">
+    <h4>Your PC (Windows 11)</h4>
+    <p class="when">build time</p>
+    <ul>
+      <li><b>Node.js</b> runs the tools: Expo CLI, Metro, <code>tsc</code></li>
+      <li><b>Metro</b> bundles your TS/JS<a class="cite" href="https://reactnative.dev/docs/metro">1</a></li>
+      <li><b>JDK + Gradle</b> compile the native shell into an APK</li>
+    </ul>
+  </div>
+  <div class="wire">
+    <span>APK →</span>
+    <span>(install)</span>
+    <br>
+    <span>JS bundle →</span>
+    <span>(dev only, USB/Wi-Fi)</span>
+  </div>
+  <div class="machine phone">
+    <h4>The phone (Galaxy S25)</h4>
+    <p class="when">run time</p>
+    <ul>
+      <li><b>Hermes</b> runs your app's JavaScript; it ships inside the app<a class="cite" href="https://reactnative.dev/docs/hermes#bundled-hermes">2</a></li>
+      <li><b>Android's runtime (ART)</b> runs the native code<a class="cite" href="https://source.android.com/docs/core/runtime">3</a></li>
+      <li>Native modules like <code>expo-sqlite</code> and your data live here</li>
+    </ul>
+  </div>
+</div>
+
+<p>Three consequences follow, and each one is a review check:</p>
+<ol>
+  <li><b>No Node on the phone.</b> React Native's JavaScript environment is Hermes with browser-style extras such as <code>fetch</code> and timers<a class="cite" href="https://reactnative.dev/docs/javascript-environment">4</a>. Node modules like <code>fs</code> are not there, so phone features come from Expo modules (<code>expo-sqlite</code>, <code>expo-audio</code>).</li>
+  <li><b>Types never reach the phone.</b> Babel strips TypeScript types while Metro bundles; <code>tsc</code> only type-checks, on your PC<a class="cite" href="https://reactnative.dev/docs/typescript#how-typescript-and-react-native-works">5</a>.</li>
+  <li><b>The JDK never reaches the phone.</b> It runs Gradle and the signing tool <code>keytool</code> at build time<a class="cite" href="https://reactnative.dev/docs/signed-apk-android#generating-an-upload-key">6</a>.</li>
+</ol>
+
+<div class="analogy">
+  It's dbt. You write SQL plus Jinja on your laptop; dbt (Python) compiles it to plain SQL; only that plain SQL runs in the warehouse, which has never heard of Jinja. Here you write TypeScript plus JSX; Metro (Node) compiles it to plain JavaScript; only that runs in Hermes on the phone. And just as you'd never <code>import pandas</code> inside a Snowflake query, you can't <code>import fs</code> inside a screen.
+</div>
+
+<p>One more wrinkle: <em>which</em> APK. A <b>development build</b> loads its JavaScript from Metro on your PC, so it's useless without the PC<a class="cite" href="https://docs.expo.dev/develop/development-builds/introduction/">7</a>. A <b>release APK</b> has the bundle baked into its assets by Gradle, so it runs on its own<a class="cite" href="https://reactnative.dev/docs/signed-apk-android#testing-the-release-build-of-your-app">8</a>.</p>
+
+<hr>
+
+<section>
+<h2>Practice 1 · Sort it</h2>
+<p>Where does each thing run (or live) when you use the app? Answer from memory, before scrolling up. <span class="score"></span></p>
+
+<div class="exercise sorter" data-buckets="PC|Phone">
+  <div class="card" data-answer="PC">
+    <span class="label">Node.js</span>
+    <span class="why">Runs the tooling only: Expo CLI, Metro, <code>tsc</code>. Hermes, not Node, runs JS on the phone.</span>
+  </div>
+  <div class="card" data-answer="PC">
+    <span class="label">Metro</span>
+    <span class="why">The bundler. It runs on Node on your PC and serves the bundle to a dev build.</span>
+  </div>
+  <div class="card" data-answer="PC">
+    <span class="label"><code>tsc</code> type-checking</span>
+    <span class="why">Type errors are a PC-side concern. The phone only sees type-free JavaScript.</span>
+  </div>
+  <div class="card" data-answer="PC">
+    <span class="label">Gradle</span>
+    <span class="why">Builds the APK. It runs on the JDK, on your PC, and only when native things change.</span>
+  </div>
+  <div class="card" data-answer="PC">
+    <span class="label">JDK 17</span>
+    <span class="why">Build time only: it runs Gradle and the compilers. Android has its own runtime (ART).</span>
+  </div>
+  <div class="card" data-answer="PC">
+    <span class="label"><code>keytool</code></span>
+    <span class="why">A JDK tool that creates the signing keystore. You run it once on your PC.</span>
+  </div>
+  <div class="card" data-answer="Phone">
+    <span class="label">Hermes</span>
+    <span class="why">The JavaScript engine bundled inside your app. It executes your screens' code.</span>
+  </div>
+  <div class="card" data-answer="Phone">
+    <span class="label">Code from your <code>app/index.tsx</code></span>
+    <span class="why">You edit the file on your PC, but its code <em>runs</em> on the phone, as plain JS in Hermes.</span>
+  </div>
+  <div class="card" data-answer="Phone">
+    <span class="label"><code>expo-sqlite</code>'s native code</span>
+    <span class="why">Native module code compiled into the APK; your JS calls it through React Native.</span>
+  </div>
+  <div class="card" data-answer="Phone">
+    <span class="label">The SQLite file holding your habits</span>
+    <span class="why">App data lives on the device. Your PC never holds it unless you copy it off.</span>
+  </div>
+</div>
+<button class="reset">Reset and try again</button>
+</section>
+
+<section>
+<h2>Practice 2 · Review scenarios</h2>
+<p>Each one is a situation you'll meet in a real code review. <span class="score"></span></p>
+
+<div class="mcq">
+  <p class="q">An agent's change touches only <code>app/index.tsx</code>. Where will the changed code execute?</p>
+  <div class="options">
+    <button data-correct>In Hermes on the phone</button>
+    <button>In Node.js on the PC</button>
+    <button>In Gradle on the PC</button>
+    <button>In the JDK on the phone</button>
+  </div>
+  <p class="why">Screen files are bundled by Metro and executed by Hermes on the device. Node only ran the bundler.</p>
+</div>
+
+<div class="mcq">
+  <p class="q">An agent writes <code>import fs from "fs"</code> in a screen to save habits to a file. What's the problem?</p>
+  <div class="options">
+    <button data-correct>The phone has no Node runtime</button>
+    <button>Metro cannot bundle TypeScript files</button>
+    <button>Hermes needs a Kotlin wrapper first</button>
+    <button>Gradle blocks all filesystem access calls</button>
+  </div>
+  <p class="why"><code>fs</code> is a Node module, and Node isn't on the phone. The fix is an Expo module; for this app, <code>expo-sqlite</code>.</p>
+</div>
+
+<div class="mcq">
+  <p class="q">Does the Galaxy S25 need a JDK installed to run your app?</p>
+  <div class="options">
+    <button data-correct>No, it's only needed at build time</button>
+    <button>Yes, because ART is a JDK</button>
+    <button>Yes, Kotlin code needs it there</button>
+    <button>No, Hermes replaces all Android code</button>
+  </div>
+  <p class="why">The JDK runs Gradle, the compilers and <code>keytool</code> on your PC. The phone runs native code in ART, and Hermes handles only the JavaScript.</p>
+</div>
+
+<div class="mcq">
+  <p class="q">You unplug the phone and stop Metro. Which build still opens your app normally?</p>
+  <div class="options">
+    <button data-correct>The signed release APK</button>
+    <button>The debug development build</button>
+    <button>Both builds work the same</button>
+    <button>Neither build can start up</button>
+  </div>
+  <p class="why">A release APK carries its JS bundle inside. A development build fetches JS from Metro, so without it you get a "can't connect" screen.</p>
+</div>
+<button class="reset">Reset and try again</button>
+</section>
+
+<hr>
+
+<div class="source">
+  <a href="https://reactnative.dev/docs/javascript-environment">React Native: JavaScript Environment</a>. A short page on which engine runs your code on the phone and what's available there. Then skim <a href="https://docs.expo.dev/workflow/overview/">Expo: Workflow overview</a> for the big picture this lesson sits in.
+</div>
+
+<p>Cheat sheet for this lesson: <a href="../reference/what-runs-where.html">What runs where</a>.</p>
+
+<p class="ask">Anything fuzzy? Ask me in the chat; I'm your teacher for this. For example: "why does Hermes ship inside the app instead of being part of Android?"</p>
+
+<nav class="nav">
+  <span>Start of course</span>
+  <a href="0002-which-command-when.html">Next: Which command when →</a>
+</nav>
+
+<p style="font-size:.8rem;color:var(--muted)">Sources: [1] <a href="https://reactnative.dev/docs/metro">RN Metro</a> · [2] <a href="https://reactnative.dev/docs/hermes#bundled-hermes">RN Hermes</a> · [3] <a href="https://source.android.com/docs/core/runtime">Android Runtime (ART)</a> · [4] <a href="https://reactnative.dev/docs/javascript-environment">RN JavaScript Environment</a> · [5] <a href="https://reactnative.dev/docs/typescript#how-typescript-and-react-native-works">RN TypeScript</a> · [6] <a href="https://reactnative.dev/docs/signed-apk-android#generating-an-upload-key">RN signed APK</a> · [7] <a href="https://docs.expo.dev/develop/development-builds/introduction/">Expo development builds</a> · [8] <a href="https://reactnative.dev/docs/signed-apk-android#testing-the-release-build-of-your-app">RN release build</a></p>
+
+</main>
+</body>
+</html>

@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lesson 3 · Reading your package.json</title>
+<link rel="stylesheet" href="../assets/course.css">
+<script src="../assets/quiz.js" defer></script>
+</head>
+<body>
+<main>
+
+<p class="kicker">Lesson 3 · about 10 minutes</p>
+<h1>Reading your package.json</h1>
+<p class="subtitle">Your real file from <code>habit-tracker-app</code>, read top to bottom.</p>
+
+<p class="mission">Why this matters for you: almost every agent PR that adds a feature touches <code>package.json</code>. Read its diff first, and you know whether the change is JavaScript-only or needs a rebuild (<a href="0002-which-command-when.html">Lesson 2</a>).</p>
+
+<h2>The one idea</h2>
+
+<p class="big-idea"><code>package.json</code> is your <code>pyproject.toml</code>: it states the <em>ranges</em> you accept and the commands you run. <code>package-lock.json</code> is your <code>uv.lock</code>: it records the <em>exact</em> versions actually installed, including the ones your packages pulled in.</p>
+
+<h2>Your file, annotated</h2>
+
+<pre>{
+  "name": "habit-tracker-app",
+  "version": "1.0.0",
+  "main": "expo-router/entry",<b class="mark">1</b>
+  "dependencies": {<b class="mark">2</b>
+    "@expo/ui": "~58.1.2",
+    "expo": "~58.1.3",<b class="mark">3</b>
+    "expo-constants": "~58.0.16",
+    <span class="dim">… 11 more expo-* packages, all 58.x …</span>
+    "react": "19.3.0",<b class="mark">4</b>
+    "react-dom": "19.3.0",<b class="mark">5</b>
+    "react-native": "0.88.2",
+    "react-native-gesture-handler": "~3.3.0",
+    <span class="dim">… reanimated, safe-area-context, screens …</span>
+    "react-native-web": "~0.21.4",
+    "react-native-worklets": "0.13.0"
+  },
+  "devDependencies": {<b class="mark">6</b>
+    "@types/react": "~19.3.0",
+    "typescript": "~6.0.3"
+  },
+  "scripts": {<b class="mark">7</b>
+    "start": "expo start",
+    "reset-project": "node ./scripts/reset-project.js",
+    "android": "expo run:android",
+    "ios": "expo run:ios",
+    "web": "expo start --web",
+    "lint": "expo lint"
+  },
+  "private": true<b class="mark">8</b>
+}</pre>
+
+<ol class="notes">
+  <li><b><code>main</code></b> is the entry point<a class="cite" href="https://docs.npmjs.com/cli/v10/configuring-npm/package-json#main">1</a>. Here it hands control to Expo Router<a class="cite" href="https://docs.expo.dev/router/installation/#setup-entry-point">2</a>, which builds the app from the files in <code>src/app/</code><a class="cite" href="https://docs.expo.dev/router/reference/src-directory/#using-a-top-level-src-directory">3</a>. That's why there's no <code>index.js</code> or <code>App.tsx</code>.</li>
+  <li><b><code>dependencies</code></b> are what the app uses. The prefix on each version is a <em>range</em>, explained below.</li>
+  <li><b><code>expo</code></b> sets your Expo SDK version: <code>expo@^58.0.0</code> means SDK 58<a class="cite" href="https://docs.expo.dev/workflow/upgrading-expo-sdk-walkthrough/#upgrade-manually">4</a>. The other <code>expo-*</code> packages are versions <code>npx expo install</code> chose to match it. A diff that changes this line is an SDK upgrade, which means a rebuild.</li>
+  <li>A version with no prefix is an <b>exact pin</b><a class="cite" href="https://docs.npmjs.com/cli/v10/configuring-npm/package-json#dependencies">5</a>. React and React Native are pinned because the SDK is built against those exact versions.</li>
+  <li><b><code>react-dom</code>, <code>react-native-web</code></b> exist because the template can also run in a browser (the <code>web</code> script). Your app is Android-only, so they're dead weight for now. That's a question for an agent PR, not something to change today.</li>
+  <li><b><code>devDependencies</code></b> are tools for development only<a class="cite" href="https://docs.npmjs.com/cli/v10/configuring-npm/package-json#devdependencies">6</a>: here the TypeScript compiler and React's type definitions. <code>npm ci</code> installs them too, unless you pass <code>--omit=dev</code><a class="cite" href="https://docs.npmjs.com/cli/v10/commands/npm-ci#omit">7</a>. From Lesson 1: types never reach the phone, so neither do these.</li>
+  <li><b><code>scripts</code></b> are named commands for <code>npm run &lt;name&gt;</code>. Inside them, <code>expo</code> resolves to your project's own copy in <code>node_modules/.bin</code><a class="cite" href="https://docs.npmjs.com/cli/v10/using-npm/scripts#path">8</a>. So <code>npm run android</code> is the same as <code>npx expo run:android</code>. <code>reset-project</code> is a one-time template helper that clears out the example screens.</li>
+  <li><b><code>private: true</code></b> makes npm refuse to publish this to the npm registry<a class="cite" href="https://docs.npmjs.com/cli/v10/configuring-npm/package-json#private">9</a>. It's an app, not a library.</li>
+</ol>
+
+<h3>Version ranges</h3>
+<table>
+  <thead><tr><th>Written</th><th>Accepts</th><th>Python equivalent</th></tr></thead>
+  <tbody>
+    <tr><td><code>19.3.0</code></td><td>exactly 19.3.0</td><td><code>==19.3.0</code></td></tr>
+    <tr><td><code>~58.1.3</code></td><td>≥58.1.3, &lt;58.2.0 (patches only)</td><td><code>~=58.1.3</code></td></tr>
+    <tr><td><code>^58.1.3</code></td><td>≥58.1.3, &lt;59.0.0 (minor + patch)</td><td><code>&gt;=58.1.3,&lt;59</code></td></tr>
+  </tbody>
+</table>
+<p>Source: the npm semver rules<a class="cite" href="https://github.com/npm/node-semver#tilde-ranges-123-12-1">10</a>. A real example from your project: <code>package.json</code> asks for <code>@types/react</code> <code>~19.3.0</code>, and <code>npm ls</code> shows <b>19.3.3</b> installed. The range allowed it, and the lockfile now pins 19.3.3 so every <code>npm ci</code> reproduces it.</p>
+
+<div class="analogy">
+  Your 25 direct dependencies pulled in <b>592</b> packages in total, all recorded in <code>package-lock.json</code>. It's the same as <code>uv.lock</code> listing every transitive package your <code>pyproject.toml</code> never mentions. You review <code>package.json</code> diffs line by line; for lockfile diffs, you only check that they match the <code>package.json</code> change.
+</div>
+
+<hr>
+
+<section>
+<h2>Practice 1 · Does the range accept it?</h2>
+<p>Will npm accept this version for this range? <span class="score"></span></p>
+
+<div class="exercise sorter" data-buckets="Yes|No">
+  <div class="card" data-answer="Yes">
+    <span class="label"><code>~58.1.3</code> and <code>58.1.9</code></span>
+    <span class="why">Tilde allows patch updates within 58.1.x.</span>
+  </div>
+  <div class="card" data-answer="No">
+    <span class="label"><code>~58.1.3</code> and <code>58.2.0</code></span>
+    <span class="why">Tilde stops before the next minor: the ceiling is &lt;58.2.0.</span>
+  </div>
+  <div class="card" data-answer="No">
+    <span class="label"><code>19.3.0</code> and <code>19.3.1</code></span>
+    <span class="why">No prefix means an exact pin.</span>
+  </div>
+  <div class="card" data-answer="Yes">
+    <span class="label"><code>~19.3.0</code> and <code>19.3.3</code></span>
+    <span class="why">This is your <code>@types/react</code>: 19.3.3 is inside the patch range.</span>
+  </div>
+  <div class="card" data-answer="Yes">
+    <span class="label"><code>^58.1.3</code> and <code>58.4.0</code></span>
+    <span class="why">Caret allows minor and patch updates within major 58.</span>
+  </div>
+  <div class="card" data-answer="No">
+    <span class="label"><code>^58.1.3</code> and <code>59.0.0</code></span>
+    <span class="why">Caret never crosses a major version.</span>
+  </div>
+</div>
+<button class="reset">Reset and try again</button>
+</section>
+
+<section>
+<h2>Practice 2 · Reading it like a reviewer</h2>
+<p>The last question revisits Lesson 2. <span class="score"></span></p>
+
+<div class="mcq">
+  <p class="q">You type <code>npm run android</code>. What actually runs?</p>
+  <div class="options">
+    <button data-correct>The project's own expo run:android command</button>
+    <button>A global Android Studio build command</button>
+    <button>The Android emulator's built-in start script</button>
+    <button>Gradle directly, skipping the Expo CLI</button>
+  </div>
+  <p class="why">The script is <code>"android": "expo run:android"</code>, and <code>expo</code> resolves to <code>node_modules/.bin</code>. Same as <code>npx expo run:android</code>. (Gradle does run, but the Expo CLI calls it.)</p>
+</div>
+
+<div class="mcq">
+  <p class="q"><code>"main": "expo-router/entry"</code>. What does that tell you?</p>
+  <div class="options">
+    <button data-correct>Expo Router starts the app from src/app</button>
+    <button>The app starts from main.tsx at root</button>
+    <button>npm runs expo-router whenever you install packages</button>
+    <button>Gradle compiles expo-router into Kotlin at build</button>
+  </div>
+  <p class="why">The entry point is Expo Router's. It turns the files in <code>src/app/</code> into screens, which is the subject of a later lesson.</p>
+</div>
+
+<div class="mcq">
+  <p class="q"><code>typescript</code> is under <code>devDependencies</code>. Does a plain <code>npm ci</code> install it?</p>
+  <div class="options">
+    <button data-correct>Yes, dev dependencies install by default</button>
+    <button>No, npm ci always skips them</button>
+    <button>Only after you first run tsc</button>
+    <button>Only inside the release APK build</button>
+  </div>
+  <p class="why">Dev dependencies are skipped only with <code>--omit=dev</code> (or <code>NODE_ENV=production</code>). On your PC you want them: they're your type checker.</p>
+</div>
+
+<div class="mcq">
+  <p class="q">An agent's PR changes <code>"expo": "~58.1.3"</code> to <code>"~59.0.0"</code>. After <code>npm ci</code>, what do you run?</p>
+  <div class="options">
+    <button data-correct>A full rebuild: prebuild then run:android</button>
+    <button>Just npx expo start, nothing else</button>
+    <button>npm run lint and nothing more</button>
+    <button>npm install -g expo to match</button>
+  </div>
+  <p class="why">The <code>expo</code> line is the SDK version, and an SDK upgrade is a native change. Rebuild with <code>prebuild --clean</code> + <code>run:android</code>.</p>
+</div>
+<button class="reset">Reset and try again</button>
+</section>
+
+<hr>
+
+<h2>Try it on your machine</h2>
+<p>In <code>D:\dev\workspace\habit-tracker-app</code>, run this and match the output against the annotated file:</p>
+<pre>npm ls</pre>
+<p>It lists your top-level packages with the versions actually installed<a class="cite" href="https://docs.npmjs.com/cli/v10/commands/npm-ls">11</a>. Find one where the installed version differs from what <code>package.json</code> literally says, and explain why that's allowed.</p>
+
+<div class="source">
+  <a href="https://docs.npmjs.com/cli/v10/configuring-npm/package-json">npm Docs: package.json</a>. Read only the sections for <code>main</code>, <code>scripts</code>, <code>dependencies</code>, <code>devDependencies</code> and <code>private</code>. The rest is for library authors.
+</div>
+
+<p>Cheat sheets: <a href="../reference/package-json.html">Reading package.json</a> · <a href="../reference/commands.html">Which command when</a> · <a href="../reference/what-runs-where.html">What runs where</a>.</p>
+
+<p class="ask">Anything fuzzy? Ask me in the chat. For example: "should I remove react-native-web from an Android-only app?"</p>
+
+<nav class="nav">
+  <a href="0002-which-command-when.html">← Lesson 2: Which command when</a>
+  <a href="0004-reading-app-json.html">Next: Reading your app.json →</a>
+</nav>
+
+<p style="font-size:.8rem;color:var(--muted)">Sources: [1] <a href="https://docs.npmjs.com/cli/v10/configuring-npm/package-json#main">npm: main</a> · [2] <a href="https://docs.expo.dev/router/installation/#setup-entry-point">Expo Router: entry point</a> · [3] <a href="https://docs.expo.dev/router/reference/src-directory/#using-a-top-level-src-directory">Expo Router: src directory</a> · [4] <a href="https://docs.expo.dev/workflow/upgrading-expo-sdk-walkthrough/#upgrade-manually">Expo: upgrading SDK</a> · [5] <a href="https://docs.npmjs.com/cli/v10/configuring-npm/package-json#dependencies">npm: dependencies</a> · [6] <a href="https://docs.npmjs.com/cli/v10/configuring-npm/package-json#devdependencies">npm: devDependencies</a> · [7] <a href="https://docs.npmjs.com/cli/v10/commands/npm-ci#omit">npm ci: omit</a> · [8] <a href="https://docs.npmjs.com/cli/v10/using-npm/scripts#path">npm scripts: path</a> · [9] <a href="https://docs.npmjs.com/cli/v10/configuring-npm/package-json#private">npm: private</a> · [10] <a href="https://github.com/npm/node-semver#tilde-ranges-123-12-1">node-semver ranges</a> · [11] <a href="https://docs.npmjs.com/cli/v10/commands/npm-ls">npm ls</a></p>
+
+</main>
+</body>
+</html>

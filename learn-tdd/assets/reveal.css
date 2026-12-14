@@ -1,0 +1,32 @@
+/* Styles for assets/reveal.js */
+.reveal { margin: 1.8rem 0; }
+.reveal .prompt::before { content: "Write. "; font-variant: small-caps; color: var(--muted); }
+.reveal textarea {
+  display: block;
+  width: 100%;
+  font-family: "Cascadia Mono", Consolas, "SF Mono", Menlo, monospace;
+  font-size: 0.8rem;
+  line-height: 1.45;
+  background: var(--paper);
+  color: var(--ink);
+  border: 1px solid var(--rule);
+  border-radius: 3px;
+  padding: 0.6rem 0.8rem;
+  resize: vertical;
+}
+.reveal textarea:focus { outline: none; border-color: var(--ink); }
+.reveal button {
+  font: inherit;
+  font-size: 0.85rem;
+  margin: 0.5rem 0;
+  background: transparent;
+  border: 1px solid var(--ink);
+  border-radius: 3px;
+  padding: 0.3rem 0.8rem;
+  cursor: pointer;
+  color: var(--ink);
+}
+.reveal button:disabled { border-color: var(--rule); color: var(--muted); cursor: default; }
+.reveal .model { display: none; border-left: 3px solid var(--good); padding: 0.2rem 0 0.2rem 1rem; font-size: 0.92rem; }
+.reveal .model.shown { display: block; }
+@media print { .reveal textarea, .reveal button { display: none; } .reveal .model { display: block; } }

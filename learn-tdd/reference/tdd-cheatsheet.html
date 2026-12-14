@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TDD cheat sheet</title>
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body class="reference">
+<main>
+<nav class="course">TDD for working with agents · reference · lessons: <a href="../lessons/0001-the-loop-and-the-one-rule.html">1</a> · <a href="../lessons/0002-choosing-seams.html">2</a></nav>
+<h1>TDD cheat sheet</h1>
+<p class="subtitle">Grows with each lesson. Print it, keep it next to your agent sessions.</p>
+
+<div class="ref-grid">
+
+<section>
+<h2>The loop <small>(<a href="https://newsletter.kentbeck.com/p/canon-tdd">Beck, Canon TDD</a>)</small></h2>
+<ol>
+  <li>Write a <strong>test list</strong> of scenarios.</li>
+  <li>Turn <strong>exactly one</strong> into a runnable test → run → <span class="red">red</span>.</li>
+  <li>Minimal code until it and all earlier tests pass → <span class="green">green</span>.</li>
+  <li>Optionally refactor, staying green. (Pocock's <code>/tdd</code>: refactor in review, not in the loop.)</li>
+  <li>Repeat until the list is empty.</li>
+</ol>
+</section>
+
+<section>
+<h2>The one rule</h2>
+<p><strong>Test behaviour, through the public interface, never the implementation.</strong></p>
+<p>A good test survives a rewrite of the internals. If it breaks while behaviour stayed the same, it was testing implementation.</p>
+</section>
+
+<section>
+<h2>Good test checklist</h2>
+<ul>
+  <li>Calls only what a normal caller would call.</li>
+  <li>Name says <em>what</em> happens, not <em>how</em>: "expired coupon is rejected".</li>
+  <li>One behaviour per test; arrange / act / assert.</li>
+  <li>Expected value is a known literal from an independent source (spec, worked example).</li>
+  <li>Was seen to fail before it passed.</li>
+</ul>
+</section>
+
+<section>
+<h2>Push back on your agent when…</h2>
+<ul>
+  <li>It writes many tests before any code (<em>horizontal slicing</em>).</li>
+  <li>A test touches <code>_private</code> attributes or helpers.</li>
+  <li>A test checks the database instead of reading back through the interface (<em>side channel</em>).</li>
+  <li>The expected value is computed the way the code computes it (<em>tautological</em>).</li>
+  <li>It refactors while a test is red, or deletes assertions to get green.</li>
+</ul>
+</section>
+
+<section>
+<h2>Seams <small>(lesson 2)</small></h2>
+<p>A <strong>seam</strong> is the place where a module's interface lives: tests observe behaviour there (and can swap dependencies there) without reaching inside. <small>(<a href="https://www.informit.com/articles/article.aspx?p=359417&amp;seqNum=2">Feathers</a>; Pocock <code>/tdd</code>)</small></p>
+<p>Four questions per proposed seam:</p>
+<ol>
+  <li>Would a real caller use it? (helper → test through its caller)</li>
+  <li>Is real behaviour behind it? (<em>depth</em>)</li>
+  <li>Would a test here survive rewriting the internals?</li>
+  <li>Does it guard a critical path or complex logic?</li>
+</ol>
+<p>Default answer: <strong>one outer seam</strong> for the critical path + <strong>one seam on the module with the complex logic</strong>. Outer = wiring, less precise; inner = rules, precise, cheap edge cases.</p>
+</section>
+
+<section>
+<h2>Answering the agent's seam question</h2>
+<pre>Accept &lt;seam&gt;: catches &lt;...&gt;; misses &lt;...&gt;.
+Reject &lt;seam&gt;: &lt;helper / side channel / not our code&gt;;
+  cover it via &lt;other seam&gt;.
+Add &lt;seam&gt;: &lt;what nothing else catches&gt;.</pre>
+<p>"We need to test this private helper directly" → maybe it should be its own public module. <q>If you want to test past the interface, the module is probably the wrong shape.</q> (Pocock, <code>codebase-design</code>)</p>
+</section>
+
+<section>
+<h2>pytest minimum</h2>
+<pre>def test_two_items_add_up():
+    cart = Cart()
+    cart.add("book", price=20)
+    cart.add("pen", price=3)
+    assert cart.total() == 23</pre>
+<p>Run: <code>python -m pytest</code> (finds every <code>test_*</code> function in <code>test_*.py</code> files).</p>
+</section>
+
+<section>
+<h2>Sources</h2>
+<ul>
+  <li><a href="https://newsletter.kentbeck.com/p/canon-tdd">Kent Beck: Canon TDD</a></li>
+  <li><a href="https://abseil.io/resources/swe-book/html/ch12.html">Software Engineering at Google, ch. 12: Unit Testing</a> (esp. "Test via Public APIs")</li>
+  <li><a href="https://www.informit.com/articles/article.aspx?p=359417&amp;seqNum=2">Michael Feathers: Seams</a></li>
+  <li><a href="https://martinfowler.com/articles/practical-test-pyramid.html">Ham Vocke: The Practical Test Pyramid</a></li>
+</ul>
+</section>
+
+</div>
+</main>
+</body>
+</html>

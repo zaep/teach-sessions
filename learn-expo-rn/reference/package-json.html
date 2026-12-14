@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reference · Reading package.json</title>
+<link rel="stylesheet" href="../assets/course.css">
+</head>
+<body>
+<div class="page">
+
+<p class="kicker">Reference · from <a href="../lessons/0003-reading-package-json.html">Lesson 3</a></p>
+<h1>Reading package.json</h1>
+<p class="subtitle">package.json = pyproject.toml (ranges, scripts). package-lock.json = uv.lock (exact versions).</p>
+
+<h3>Fields in this project</h3>
+<table>
+  <thead><tr><th>Field</th><th>Meaning</th><th>Review check</th></tr></thead>
+  <tbody>
+    <tr><td><code>main</code></td><td>Entry point; <code>expo-router/entry</code> = screens come from <code>src/app/</code></td><td>Should not change</td></tr>
+    <tr><td><code>dependencies</code></td><td>Packages the app uses</td><td>New native package? → rebuild</td></tr>
+    <tr><td><code>"expo"</code> line</td><td>The Expo SDK version (58)</td><td>Changed? → SDK upgrade → rebuild</td></tr>
+    <tr><td><code>devDependencies</code></td><td>Dev-only tools (<code>typescript</code>, <code>@types/react</code>)</td><td>Never needed on the phone</td></tr>
+    <tr><td><code>scripts</code></td><td>Commands for <code>npm run &lt;name&gt;</code>; bins from <code>node_modules/.bin</code></td><td>Read what a new script actually runs</td></tr>
+    <tr><td><code>private</code></td><td><code>true</code>: npm refuses to publish</td><td>Keep <code>true</code></td></tr>
+  </tbody>
+</table>
+
+<h3>Scripts in this project</h3>
+<table>
+  <tbody>
+    <tr><td><code>npm start</code></td><td><code>expo start</code>: Metro</td></tr>
+    <tr><td><code>npm run android</code></td><td><code>expo run:android</code>: Gradle build + install + Metro</td></tr>
+    <tr><td><code>npm run lint</code></td><td><code>expo lint</code></td></tr>
+    <tr><td><code>npm run reset-project</code></td><td>One-time: clears the template's example screens</td></tr>
+    <tr><td><code>ios</code>, <code>web</code></td><td>Other targets; unused in this Android-only app</td></tr>
+  </tbody>
+</table>
+
+<h3>Version ranges</h3>
+<table>
+  <thead><tr><th>npm</th><th>Accepts</th><th>Python</th></tr></thead>
+  <tbody>
+    <tr><td><code>19.3.0</code></td><td>exactly that</td><td><code>==19.3.0</code></td></tr>
+    <tr><td><code>~58.1.3</code></td><td>≥58.1.3 &lt;58.2.0</td><td><code>~=58.1.3</code></td></tr>
+    <tr><td><code>^58.1.3</code></td><td>≥58.1.3 &lt;59.0.0</td><td><code>&gt;=58.1.3,&lt;59</code></td></tr>
+  </tbody>
+</table>
+
+<h3>Commands</h3>
+<ul>
+  <li><code>npm ls</code>: top-level packages with installed versions.</li>
+  <li><code>npm ci</code>: installs devDependencies too, unless <code>--omit=dev</code>.</li>
+</ul>
+
+<h3>Sources</h3>
+<p style="font-size:.9rem">
+<a href="https://docs.npmjs.com/cli/v10/configuring-npm/package-json">npm: package.json</a> ·
+<a href="https://github.com/npm/node-semver">node-semver</a> ·
+<a href="https://docs.npmjs.com/cli/v10/using-npm/scripts">npm scripts</a> ·
+<a href="https://docs.npmjs.com/cli/v10/commands/npm-ls">npm ls</a> ·
+<a href="https://docs.expo.dev/router/installation/#setup-entry-point">Expo Router entry</a> ·
+<a href="https://docs.expo.dev/workflow/upgrading-expo-sdk-walkthrough/">Expo SDK upgrades</a>
+</p>
+
+</div>
+</body>
+</html>

@@ -1,0 +1,26 @@
+/* Styles for assets/quiz.js */
+.quiz { margin: 1.8rem 0; }
+.quiz .q { margin-bottom: 0.5rem; }
+.quiz .q::before { content: "Q. "; font-variant: small-caps; color: var(--muted); }
+.quiz .options { list-style: upper-alpha; padding-left: 1.6rem; margin: 0; }
+.quiz .options li { margin: 0.3rem 0; }
+.quiz .options button {
+  font: inherit;
+  font-size: 0.95rem;
+  text-align: left;
+  width: 100%;
+  background: transparent;
+  border: 1px solid var(--rule);
+  border-radius: 3px;
+  padding: 0.35rem 0.7rem;
+  cursor: pointer;
+  color: var(--ink);
+}
+.quiz .options button:hover:not(:disabled) { border-color: var(--ink); }
+.quiz .options button:disabled { cursor: default; }
+.quiz .options li.wrong button { border-color: var(--accent); color: var(--accent); text-decoration: line-through; }
+.quiz .options li.right button { border-color: var(--good); color: var(--good); background: #eef4ec; }
+.quiz .why { display: none; font-size: 0.9rem; color: var(--muted); margin-top: 0.5rem; padding-left: 1.6rem; }
+.quiz .why.shown { display: block; }
+#quiz-score { font-style: italic; }
+@media print { .quiz .why { display: block; } }

@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reference · What runs where</title>
+<link rel="stylesheet" href="../assets/course.css">
+</head>
+<body>
+<div class="page">
+
+<p class="kicker">Reference · from <a href="../lessons/0001-what-runs-where.html">Lesson 1</a></p>
+<h1>What runs where</h1>
+<p class="subtitle">PC = build time. Phone = run time. Only the APK (and, in dev, the JS bundle) crosses over.</p>
+
+<table>
+  <thead><tr><th>Piece</th><th>Where</th><th>What it does</th><th>Python / data analogy</th></tr></thead>
+  <tbody>
+    <tr><td>Node.js</td><td class="pc">PC</td><td>Runs the tooling: Expo CLI, Metro, <code>tsc</code></td><td>The Python interpreter running dbt</td></tr>
+    <tr><td>npm, <code>node_modules/</code></td><td class="pc">PC</td><td>Installs and holds packages</td><td>uv, <code>.venv/</code></td></tr>
+    <tr><td>Metro</td><td class="pc">PC</td><td>Bundles TS/JS + assets; serves the bundle to a dev build</td><td><code>dbt compile</code></td></tr>
+    <tr><td>Babel (inside Metro)</td><td class="pc">PC</td><td>Strips TypeScript types; no checking</td><td>Ignoring type hints at runtime</td></tr>
+    <tr><td><code>tsc</code></td><td class="pc">PC</td><td>Type-checks only</td><td>mypy</td></tr>
+    <tr><td>JDK 17</td><td class="pc">PC</td><td>Runs Gradle, compilers, <code>keytool</code></td><td>A compiler toolchain you never ship</td></tr>
+    <tr><td>Gradle</td><td class="pc">PC</td><td>Builds the APK (native shell; in release, the JS bundle too)</td><td>Building a wheel / Docker image</td></tr>
+    <tr><td>Hermes</td><td class="phone">Phone</td><td>JS engine shipped inside the app; runs your bundled code</td><td>The warehouse engine running compiled SQL</td></tr>
+    <tr><td>ART</td><td class="phone">Phone</td><td>Android's runtime for native (Kotlin/Java) code</td><td>—</td></tr>
+    <tr><td>Expo native modules</td><td class="phone">Phone</td><td>Phone features for JS: <code>expo-sqlite</code>, <code>expo-audio</code></td><td>Warehouse built-in functions</td></tr>
+    <tr><td>App data (SQLite file)</td><td class="phone">Phone</td><td>Your habits</td><td>The warehouse tables</td></tr>
+  </tbody>
+</table>
+
+<h3>Rules of thumb</h3>
+<ul>
+  <li>Node APIs (<code>fs</code>, <code>path</code>, <code>process</code>) in a screen file are a bug: the phone has no Node. Use an Expo module.</li>
+  <li>Type errors never crash the phone; they're caught (or missed) by <code>tsc</code> on the PC.</li>
+  <li><b>Dev build</b> = needs Metro running on the PC. <b>Release APK</b> = JS baked in, runs alone.</li>
+</ul>
+
+<h3>Sources</h3>
+<p style="font-size:.9rem">
+<a href="https://reactnative.dev/docs/javascript-environment">RN JavaScript Environment</a> ·
+<a href="https://reactnative.dev/docs/hermes">RN Hermes</a> ·
+<a href="https://reactnative.dev/docs/metro">RN Metro</a> ·
+<a href="https://reactnative.dev/docs/typescript">RN TypeScript</a> ·
+<a href="https://reactnative.dev/docs/signed-apk-android">RN signed APK</a> ·
+<a href="https://docs.expo.dev/develop/development-builds/introduction/">Expo dev builds</a> ·
+<a href="https://source.android.com/docs/core/runtime">ART</a>
+</p>
+
+</div>
+</body>
+</html>

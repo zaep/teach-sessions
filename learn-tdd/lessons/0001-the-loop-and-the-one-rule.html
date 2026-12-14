@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lesson 1 · The loop and the one rule</title>
+<link rel="stylesheet" href="../assets/style.css">
+<link rel="stylesheet" href="../assets/quiz.css">
+<script src="../assets/quiz.js" defer></script>
+</head>
+<body>
+<main>
+
+<nav class="course">TDD for working with agents · Lesson 1 of ~6 · <a href="../reference/tdd-cheatsheet.html">cheat sheet</a></nav>
+
+<h1>The loop and the one rule</h1>
+<p class="subtitle">What a test is, how the TDD loop runs, and the single idea that every later question about seams depends on.</p>
+
+<p>Your agent will soon stop and ask: <em>"What's the public interface, and which seams should we test?"</em> You can't answer that yet. You need one idea first, and this lesson gives it to you. It takes about fifteen minutes.</p>
+
+<h2>1 · What a test is</h2>
+
+<p>An automated test is a small function that runs some of your code and <strong>checks the result against a value you already know is right</strong>. In Python, with <a href="https://docs.pytest.org/en/stable/getting-started.html">pytest</a>, it's an ordinary function whose name starts with <code>test_</code> and that uses <code>assert</code>:</p>
+
+<pre class="good">def test_two_items_add_up():
+    cart = Cart()                 # arrange: set the scene
+    cart.add("book", price=20)
+    cart.add("pen", price=3)
+
+    total = cart.total()          # act: do the one thing
+
+    assert total == 23            # assert: check the outcome</pre>
+
+<p>Run <code>pytest</code> and it finds every <code>test_</code> function, runs it, and reports <span class="green">pass</span> or <span class="red">fail</span>. A failing test is called <span class="red">red</span>, a passing one <span class="green">green</span>.<span class="sidenote">Arrange / act / assert is a common layout convention, not a pytest rule. It makes tests easy to scan.</span></p>
+
+<h2>2 · The loop</h2>
+
+<p>Test-driven development is <q>a technique for building software that guides software development by writing tests</q> (<a href="https://martinfowler.com/bliki/TestDrivenDevelopment.html">Fowler</a>). Kent Beck, who popularised it, gives the workflow in five steps (<a href="https://newsletter.kentbeck.com/p/canon-tdd">Canon TDD</a>):</p>
+
+<ol class="steps">
+  <li><strong>Write a test list</strong>: the scenarios you want to cover, in plain words.</li>
+  <li><strong>Turn exactly one item into a real, runnable test.</strong> Run it. It fails: <span class="red">red</span>. That proves the test can actually catch something.</li>
+  <li><strong>Change the code until that test, and all earlier ones, pass</strong>: <span class="green">green</span>. Only enough code to pass. Nothing speculative.</li>
+  <li><strong>Optionally refactor</strong>: tidy the design, keeping everything green.</li>
+  <li><strong>Repeat from step 2</strong> until the list is empty.</li>
+</ol>
+
+<figure>
+<svg viewBox="0 0 640 150" role="img" aria-label="The TDD loop: test list, then one failing test, then minimal code to pass, then optional refactor, looping back to the next test.">
+  <defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#6b6760"/></marker></defs>
+  <g font-family="Georgia, serif" font-size="15" text-anchor="middle">
+    <rect x="10" y="45" width="120" height="50" fill="none" stroke="#6b6760"/>
+    <text x="70" y="75">Test list</text>
+    <rect x="180" y="45" width="130" height="50" fill="none" stroke="#a3341f" stroke-width="2"/>
+    <text x="245" y="68" fill="#a3341f">One test</text><text x="245" y="86" fill="#a3341f" font-size="12">red</text>
+    <rect x="360" y="45" width="130" height="50" fill="none" stroke="#2f6b3a" stroke-width="2"/>
+    <text x="425" y="68" fill="#2f6b3a">Minimal code</text><text x="425" y="86" fill="#2f6b3a" font-size="12">green</text>
+    <rect x="540" y="45" width="90" height="50" fill="none" stroke="#6b6760" stroke-dasharray="4 3"/>
+    <text x="585" y="68">Refactor</text><text x="585" y="86" font-size="12" fill="#6b6760">optional</text>
+  </g>
+  <g stroke="#6b6760" fill="none" marker-end="url(#ah)">
+    <line x1="130" y1="70" x2="178" y2="70"/>
+    <line x1="310" y1="70" x2="358" y2="70"/>
+    <line x1="490" y1="70" x2="538" y2="70"/>
+    <path d="M585,95 C585,140 245,140 245,97"/>
+  </g>
+  <text x="415" y="138" font-family="Georgia, serif" font-size="12" fill="#6b6760" text-anchor="middle">next item on the list</text>
+</svg>
+<figcaption>One test at a time. Beck lists "mixing refactoring into making the test pass" as a mistake: green first, tidy after.</figcaption>
+</figure>
+
+<p>Two things to notice for agent work:</p>
+<ul>
+  <li><strong>One test at a time.</strong> Matt Pocock's <code>/tdd</code> skill calls this working in <em>vertical slices</em>: one test, one bit of implementation, repeat. Writing all the tests up front and then all the code (<em>horizontal slicing</em>) is listed as an anti-pattern. If your agent dumps twenty tests before writing any code, push back.</li>
+  <li><strong>Refactoring sits outside the loop</strong> in that skill: it moves to the review stage. Beck makes it optional. Either way, never refactor while red.</li>
+</ul>
+
+<h2>3 · The one rule</h2>
+
+<div class="key">Test <strong>behaviour</strong>, through the <strong>public interface</strong>, never the implementation behind it.</div>
+
+<p>The <em>public interface</em> is what any normal caller of your code uses: here <code>Cart()</code>, <code>.add()</code>, <code>.apply_coupon()</code> and <code>.total()</code>. Everything behind it (private attributes, helper functions, how the data is stored) is the <em>implementation</em>. Google's testing guide says the same: tests should <q>make calls against its public API rather than its implementation details</q>, and <q>rather than writing a test for each method, write a test for each behavior</q> (<a href="https://abseil.io/resources/swe-book/html/ch12.html">Software Engineering at Google, ch. 12</a>).</p>
+
+<p class="label good">good: checks what a caller would see</p>
+<pre class="good">def test_save10_coupon_takes_ten_percent_off():
+    cart = Cart()
+    cart.add("book", price=20)
+    cart.apply_coupon("SAVE10")
+    assert cart.total() == 18</pre>
+
+<p class="label bad">bad: reaches inside</p>
+<pre class="bad">def test_apply_coupon_sets_discount_rate():
+    cart = Cart()
+    cart.apply_coupon("SAVE10")
+    assert cart._discount_rate == 0.10     # private detail</pre>
+
+<p>Both pass today. Now someone changes the cart to store the discount as the whole number <code>10</code> instead of <code>0.10</code>. Customers still pay 18. The good test stays green. The bad test turns red, <em>though nothing is broken</em>.<span class="sidenote">The tell, in Pocock's words: "the test breaks when you refactor but behavior hasn't changed."</span> A test like that is noise: it fails when nothing is wrong, so people learn to ignore red. Ham Vocke puts it bluntly: <q>Don't reflect your internal code structure within your unit tests.</q> <q>Test for observable behaviour instead.</q> (<a href="https://martinfowler.com/articles/practical-test-pyramid.html">The Practical Test Pyramid</a>)</p>
+
+<p>One more trap from the same family: the expected value (the <code>18</code>) must come from somewhere <em>independent</em> of the code, such as a worked example or the spec. If the test computes it the same way the code does, it can never disagree with the code. Pocock calls that a <em>tautological</em> test.</p>
+
+<h2>4 · Where this is heading</h2>
+
+<p>Here is the shape of the whole course. You now have the left half.</p>
+
+<figure>
+<svg viewBox="0 0 640 140" role="img" aria-label="A test calls the public interface; the interface sits at a seam; behind the seam is the implementation, which the test never touches.">
+  <defs><marker id="ah2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#1d1d1b"/></marker></defs>
+  <g font-family="Georgia, serif" font-size="15" text-anchor="middle">
+    <rect x="10" y="40" width="110" height="50" fill="none" stroke="#1d1d1b"/>
+    <text x="65" y="70">Test</text>
+    <line x1="120" y1="65" x2="218" y2="65" stroke="#1d1d1b" marker-end="url(#ah2)"/>
+    <text x="170" y="56" font-size="12" fill="#6b6760">calls</text>
+    <rect x="220" y="40" width="150" height="50" fill="none" stroke="#1d1d1b" stroke-width="2"/>
+    <text x="295" y="70">Public interface</text>
+    <line x1="395" y1="15" x2="395" y2="120" stroke="#a3341f" stroke-dasharray="6 4" stroke-width="2"/>
+    <text x="395" y="135" font-size="12" fill="#a3341f">seam (lesson 2)</text>
+    <rect x="420" y="40" width="210" height="50" fill="#f3f1e7" stroke="#d8d4c8"/>
+    <text x="525" y="63" fill="#6b6760">Implementation</text>
+    <text x="525" y="81" font-size="12" fill="#6b6760">hidden · free to change</text>
+  </g>
+</svg>
+<figcaption>Next lesson: the <em>seam</em> is the line where an interface lives. Choosing seams means choosing which interfaces your tests talk to.</figcaption>
+</figure>
+
+<h2>5 · Check yourself</h2>
+<p>Answer from memory. Wrong picks stay crossed out; the explanation appears once you find the right one.</p>
+
+<div class="quiz" data-correct="0">
+  <p class="q">In Canon TDD, what do you do right after writing one new test?</p>
+  <ol class="options">
+    <li>Run it and watch it fail</li>
+    <li>Write the next three tests now</li>
+    <li>Refactor existing code for clarity</li>
+    <li>Mock every collaborator it uses</li>
+  </ol>
+  <div class="why">Seeing red first proves the test can fail, so it's actually checking something. Writing several tests ahead is horizontal slicing; refactoring happens only when green.</div>
+</div>
+
+<div class="quiz" data-correct="1">
+  <p class="q">A teammate renames a private helper. Behaviour is unchanged, but a test breaks. What does that tell you?</p>
+  <ol class="options">
+    <li>The rename introduced a real bug</li>
+    <li>The test was coupled to implementation</li>
+    <li>The suite needs much more coverage</li>
+    <li>Private helpers should never change</li>
+  </ol>
+  <div class="why">Behaviour didn't change, so a good test had no reason to fail. It was reaching behind the public interface. Fix the test, not the rename.</div>
+</div>
+
+<div class="quiz" data-correct="2">
+  <p class="q">Where should the expected value in an assertion come from?</p>
+  <ol class="options">
+    <li>Recomputed the way the code does</li>
+    <li>Copied from whatever the code printed</li>
+    <li>A worked example from the spec</li>
+    <li>Whatever value makes it pass first</li>
+  </ol>
+  <div class="why">It must come from an independent source of truth. The other three all derive the expectation from the code itself, so the test can never disagree with it (tautological).</div>
+</div>
+
+<div class="quiz" data-correct="3">
+  <p class="q">Which test name describes <em>behaviour</em> rather than implementation?</p>
+  <ol class="options">
+    <li>checkout calls the payment client once</li>
+    <li>discount helper loops over each item</li>
+    <li>cart stores items in a list</li>
+    <li>expired coupon is rejected at checkout</li>
+  </ol>
+  <div class="why">It says what a caller experiences. The others describe <em>how</em> the code works inside, so they'd break on a harmless rewrite.</div>
+</div>
+
+<div class="quiz" data-correct="0">
+  <p class="q">Your agent shows a test for the cart. To be a good test, it should talk to the cart through…</p>
+  <ol class="options">
+    <li>its public interface, like any caller</li>
+    <li>its private helpers, checking each step</li>
+    <li>the database directly, confirming saves</li>
+    <li>its internal variables, checking state</li>
+  </ol>
+  <div class="why">The one rule. Querying the database behind the cart's back is the same mistake in disguise: Pocock's skill calls it a test that "verifies through a side channel".</div>
+</div>
+
+<p id="quiz-score"></p>
+
+<h2>6 · Try it for real <span style="font-size:0.9rem;color:var(--muted)">(optional, 10 minutes)</span></h2>
+
+<p>You'll only ever <em>watch</em> an agent do this, but doing it once yourself makes red and green concrete.</p>
+<ol class="steps">
+  <li>In an empty folder: <code>python -m pip install pytest</code></li>
+  <li>Test list, on paper: <em>empty cart totals 0</em>; <em>two items add up</em>; <em>SAVE10 takes 10% off</em>.</li>
+  <li>Create <code>test_cart.py</code>:
+<pre>from cart import Cart
+
+def test_empty_cart_totals_zero():
+    assert Cart().total() == 0</pre></li>
+  <li>Run <code>python -m pytest</code>. <span class="red">Red</span>: there is no <code>cart</code> module yet. That's the point.</li>
+  <li>Create <code>cart.py</code> with the least code that passes:
+<pre>class Cart:
+    def total(self):
+        return 0</pre>
+  Run again: <span class="green">green</span>. Yes, <code>return 0</code> is cheating. The next test will force real code.</li>
+  <li>Add <code>test_two_items_add_up</code> (from section 1). Red. Make it green. Then the coupon test.</li>
+</ol>
+
+<div class="callout">
+<strong>Primary source:</strong> read Kent Beck's <a href="https://newsletter.kentbeck.com/p/canon-tdd"><em>Canon TDD</em></a> (about 10 minutes). It's the inventor's own description of the loop, and its list of mistakes is worth knowing by heart. Look for where he says the test list is a design step, not a typing step.
+</div>
+
+<footer class="lesson-end">
+<p><strong>Stuck or curious?</strong> Ask me (your agent) anything: "why not test private methods at all?", "what if the bug is <em>inside</em> a helper?", "show me a red test fail in my terminal". Your questions shape the next lesson.</p>
+<p>Reference: <a href="../reference/tdd-cheatsheet.html">TDD cheat sheet</a> · Next: <a href="0002-choosing-seams.html">Lesson 2 · Choosing seams</a></p>
+</footer>
+
+</main>
+</body>
+</html>

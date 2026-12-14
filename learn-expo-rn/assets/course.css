@@ -1,0 +1,219 @@
+/* Shared stylesheet for every lesson and reference doc in this workspace.
+   Tufte-inspired: serif text, generous margins, quiet colour, prints cleanly. */
+
+:root {
+  --paper: #fffff8;
+  --ink: #111;
+  --muted: #5f5f5f;
+  --rule: #d9d6c8;
+  --accent: #8a1c1c;      /* dark red, used sparingly */
+  --pc: #2b5d8a;          /* "your PC" colour */
+  --phone: #3c7a3c;       /* "the phone" colour */
+  --good: #2f6b2f;
+  --bad: #9b2c2c;
+  --code-bg: #f3f1e7;
+  --measure: 40rem;
+}
+
+* { box-sizing: border-box; }
+
+html { font-size: 17px; }
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+}
+
+main, .page {
+  max-width: var(--measure);
+  margin: 0 auto;
+  padding: 3rem 1.5rem 5rem;
+}
+
+/* ---------- Header ---------- */
+.kicker {
+  font-variant: small-caps;
+  letter-spacing: .06em;
+  color: var(--muted);
+  font-size: .9rem;
+  margin: 0;
+}
+h1 { font-weight: 400; font-size: 2.1rem; line-height: 1.15; margin: .2rem 0 .4rem; }
+.subtitle { font-style: italic; color: var(--muted); font-size: 1.15rem; margin: 0 0 2rem; }
+h2 { font-weight: 400; font-style: italic; font-size: 1.45rem; margin: 2.6rem 0 .6rem; }
+h3 { font-weight: 400; font-size: 1.1rem; margin: 1.6rem 0 .4rem; font-variant: small-caps; letter-spacing: .04em; }
+
+p, li { hyphens: auto; }
+a { color: inherit; text-decoration-color: var(--accent); text-underline-offset: 2px; }
+a:hover { color: var(--accent); }
+hr { border: 0; border-top: 1px solid var(--rule); margin: 2.5rem 0; }
+
+code, kbd, pre { font-family: "Cascadia Code", Consolas, "SF Mono", Menlo, monospace; font-size: .86em; }
+code { background: var(--code-bg); padding: .08em .3em; border-radius: 3px; }
+pre { background: var(--code-bg); padding: .8rem 1rem; overflow-x: auto; border-radius: 4px; line-height: 1.4; }
+
+.pc    { color: var(--pc); font-weight: 600; }
+.phone { color: var(--phone); font-weight: 600; }
+
+/* ---------- Boxes ---------- */
+.mission {
+  border-left: 3px solid var(--accent);
+  padding: .2rem 0 .2rem 1rem;
+  color: var(--muted);
+  font-style: italic;
+}
+.big-idea {
+  font-size: 1.2rem;
+  border-top: 1px solid var(--ink);
+  border-bottom: 1px solid var(--ink);
+  padding: .9rem 0;
+  margin: 1.6rem 0;
+}
+.analogy {
+  background: #f6f3e6;
+  padding: .8rem 1rem;
+  border-radius: 4px;
+}
+.analogy::before {
+  content: "Mapping to what you know";
+  display: block;
+  font-variant: small-caps;
+  letter-spacing: .05em;
+  color: var(--muted);
+  font-size: .85rem;
+  margin-bottom: .2rem;
+}
+.source {
+  border: 1px solid var(--rule);
+  padding: .8rem 1rem;
+  border-radius: 4px;
+}
+.source::before {
+  content: "Primary source";
+  display: block;
+  font-variant: small-caps;
+  letter-spacing: .05em;
+  color: var(--accent);
+  font-size: .85rem;
+}
+.ask {
+  font-style: italic;
+  color: var(--muted);
+  text-align: center;
+  margin: 2.5rem 0 1rem;
+}
+.cite { font-size: .75em; vertical-align: super; line-height: 0; text-decoration: none; color: var(--accent); }
+.cite::before { content: "["; } .cite::after { content: "]"; }
+
+/* ---------- Tables ---------- */
+table { border-collapse: collapse; width: 100%; font-size: .93rem; margin: 1rem 0; }
+th, td { text-align: left; padding: .35rem .6rem .35rem 0; border-bottom: 1px solid var(--rule); vertical-align: top; }
+th { font-weight: 400; font-variant: small-caps; letter-spacing: .04em; color: var(--muted); border-bottom: 1px solid var(--ink); }
+
+/* ---------- Two-machine diagram ---------- */
+.machines { display: grid; grid-template-columns: 1fr auto 1fr; gap: .6rem; align-items: stretch; margin: 1.5rem 0; font-size: .92rem; }
+.machine { border: 1.5px solid currentColor; border-radius: 6px; padding: .7rem .9rem; }
+.machine h4 { margin: 0 0 .3rem; font-weight: 400; font-variant: small-caps; letter-spacing: .05em; font-size: 1rem; }
+.machine ul { margin: 0; padding-left: 1.1rem; color: var(--ink); }
+.machine.pc { color: var(--pc); font-weight: 400; }
+.machine.phone { color: var(--phone); font-weight: 400; }
+.machine .when { color: var(--muted); font-style: italic; font-size: .85rem; margin: 0 0 .3rem; }
+.wire { display: flex; flex-direction: column; justify-content: center; text-align: center; color: var(--muted); font-size: .8rem; font-style: italic; }
+.wire span { white-space: nowrap; }
+@media (max-width: 560px) { .machines { grid-template-columns: 1fr; } .wire { padding: .3rem 0; } }
+
+/* ---------- Exercises (see quiz.js) ---------- */
+.exercise { margin: 1.4rem 0; }
+.score { font-variant: small-caps; letter-spacing: .05em; color: var(--muted); font-size: .9rem; }
+
+.sorter .card {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: .3rem 1rem;
+  align-items: center;
+  padding: .55rem 0;
+  border-bottom: 1px solid var(--rule);
+}
+.sorter .card .label { font-size: 1rem; }
+.sorter .card .why, .mcq .why { grid-column: 1 / -1; font-size: .9rem; color: var(--muted); display: none; }
+.sorter .card.done .why, .mcq.done .why { display: block; }
+
+button.choice {
+  font: inherit;
+  font-size: .9rem;
+  background: transparent;
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  padding: .2rem .85rem;
+  margin-left: .3rem;
+  cursor: pointer;
+  color: var(--ink);
+}
+button.choice:hover:not(:disabled) { border-color: var(--ink); }
+button.choice:disabled { cursor: default; opacity: .55; }
+button.choice.right { border-color: var(--good); color: var(--good); opacity: 1; font-weight: 600; }
+button.choice.wrong { border-color: var(--bad); color: var(--bad); opacity: 1; text-decoration: line-through; }
+
+.mcq { margin: 1.6rem 0; }
+.mcq .q { margin-bottom: .5rem; }
+.mcq .options { display: flex; flex-direction: column; align-items: flex-start; gap: .35rem; }
+.mcq .options button.choice { margin-left: 0; border-radius: 4px; text-align: left; }
+.verdict { font-weight: 600; }
+.verdict.good { color: var(--good); }
+.verdict.bad { color: var(--bad); }
+
+.reset { font: inherit; font-size: .85rem; background: none; border: 0; color: var(--muted); text-decoration: underline; cursor: pointer; padding: 0; }
+
+/* ---------- Footer nav ---------- */
+.nav { display: flex; justify-content: space-between; gap: 1rem; font-size: .92rem; color: var(--muted); border-top: 1px solid var(--rule); padding-top: 1rem; margin-top: 3rem; }
+
+/* ---------- Print ---------- */
+@media print {
+  html { font-size: 11pt; }
+  body { background: #fff; }
+  main, .page { max-width: none; padding: 0; }
+  button, .reset, .nav, .no-print { display: none !important; }
+  .sorter .card .why, .mcq .why { display: block; }
+  a { text-decoration: none; }
+  h2, h3 { break-after: avoid; }
+  table, .machines, .card { break-inside: avoid; }
+}
+
+/* ---------- Decision flow: <ol class="flow"><li><span class="if">…</span><span class="then">…</span></li></ol> ---------- */
+.flow { list-style: none; padding: 0; margin: 1.4rem 0; counter-reset: step; }
+.flow li {
+  counter-increment: step;
+  display: grid;
+  grid-template-columns: 1.8rem 1fr auto;
+  gap: .2rem .8rem;
+  align-items: baseline;
+  padding: .55rem 0;
+  border-bottom: 1px solid var(--rule);
+}
+.flow li::before { content: counter(step); color: var(--accent); font-variant: oldstyle-nums; font-size: 1.1rem; }
+.flow .if { font-style: italic; }
+.flow .then { text-align: right; }
+.flow .then code { white-space: nowrap; }
+@media (max-width: 560px) { .flow li { grid-template-columns: 1.8rem 1fr; } .flow .then { grid-column: 2; text-align: left; } }
+
+/* ---------- Annotated code: put <b class="mark">1</b> inside a <pre>, explain in <ol class="notes"> ---------- */
+pre .mark {
+  display: inline-block;
+  min-width: 1.25em;
+  margin-left: .6em;
+  padding: 0 .3em;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #fff;
+  font-family: "Iowan Old Style", Georgia, serif;
+  font-size: .78em;
+  font-weight: 400;
+  text-align: center;
+}
+pre .dim { color: #8a8a80; }
+ol.notes { padding-left: 1.4rem; }
+ol.notes li { margin: .45rem 0; }
+ol.notes li::marker { color: var(--accent); }

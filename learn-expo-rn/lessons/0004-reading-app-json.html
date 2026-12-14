@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lesson 4 · Reading your app.json</title>
+<link rel="stylesheet" href="../assets/course.css">
+<script src="../assets/quiz.js" defer></script>
+</head>
+<body>
+<main>
+
+<p class="kicker">Lesson 4 · about 10 minutes</p>
+<h1>Reading your app.json</h1>
+<p class="subtitle">The recipe that prebuild turns into your <code>android/</code> folder.</p>
+
+<p class="mission">Why this matters for you: <code>app.json</code> is where a PR quietly turns into a native change. If you can tell which lines end up in the APK, you know when "just pull and run Metro" isn't enough.</p>
+
+<h2>The one idea</h2>
+
+<p class="big-idea"><code>android/</code> is generated output; <code>app.json</code> is its source. Prebuild reads the app config and writes the native project from it<a class="cite" href="https://docs.expo.dev/workflow/continuous-native-generation/">1</a>, so anything in <code>app.json</code> that lands in <code>android/</code> reaches the phone only through a rebuild.</p>
+
+<div class="analogy">
+  Think dbt again: <code>app.json</code> is your model's source, <code>android/</code> is the compiled <code>target/</code> folder. You never hand-edit <code>target/</code>, because the next compile overwrites it. Same here: <code>npx expo prebuild --clean</code> deletes and regenerates <code>android/</code><a class="cite" href="https://docs.expo.dev/workflow/continuous-native-generation/">1</a>, which is also why it's in your <code>.gitignore</code>.
+</div>
+
+<h2>Your file, and where each line landed</h2>
+
+<p>I checked your generated <code>android/</code> folder. The right-hand column is what prebuild actually wrote.</p>
+
+<pre>{
+  "expo": {
+    "name": "Habit Tracker",<b class="mark">1</b>
+    "slug": "habit-tracker",<b class="mark">2</b>
+    "version": "1.0.0",<b class="mark">3</b>
+    "orientation": "portrait",<b class="mark">4</b>
+    "icon": "./assets/images/icon.png",
+    "scheme": "habittracker",<b class="mark">5</b>
+    "userInterfaceStyle": "automatic",<b class="mark">6</b>
+    "ios": { … },<b class="mark">7</b>
+    "android": {
+      "package": "de.fzs.habittracker",<b class="mark">8</b>
+      "adaptiveIcon": { "backgroundColor": "#E6F4FE", … images … },<b class="mark">9</b>
+      "predictiveBackGestureEnabled": false
+    },
+    "web": { … },<b class="mark">7</b>
+    "plugins": [<b class="mark">10</b>
+      "expo-router",
+      ["expo-splash-screen", { "backgroundColor": "#208AEF", … }]
+    ],
+    "experiments": { "typedRoutes": true, "reactCompiler": true }<b class="mark">11</b>
+  }
+}</pre>
+
+<table>
+  <thead><tr><th>#</th><th>Field</th><th>Landed in <code>android/</code> as</th></tr></thead>
+  <tbody>
+    <tr><td>1</td><td><code>name</code>: home-screen name<a class="cite" href="https://docs.expo.dev/versions/latest/config/app/#name">2</a></td><td><code>&lt;string name="app_name"&gt;Habit Tracker&lt;/string&gt;</code></td></tr>
+    <tr><td>3</td><td><code>version</code></td><td><code>versionName "1.0.0"</code> in <code>build.gradle</code>, next to <code>versionCode 1</code></td></tr>
+    <tr><td>4</td><td><code>orientation</code>: locks rotation<a class="cite" href="https://docs.expo.dev/versions/latest/config/app/#orientation">3</a></td><td><code>android:screenOrientation="portrait"</code> in the manifest</td></tr>
+    <tr><td>5</td><td><code>scheme</code>: deep-link URL scheme<a class="cite" href="https://docs.expo.dev/linking/into-your-app/#add-a-custom-scheme-in-app-config">4</a></td><td><code>&lt;data android:scheme="habittracker"/&gt;</code> in the manifest</td></tr>
+    <tr><td>6</td><td><code>userInterfaceStyle</code>: follow system dark mode<a class="cite" href="https://docs.expo.dev/versions/latest/config/app/#userinterfacestyle">5</a></td><td>a string resource read by <code>expo-system-ui</code></td></tr>
+    <tr><td>8</td><td><code>android.package</code>: the application ID<a class="cite" href="https://docs.expo.dev/versions/latest/config/app/#package">6</a></td><td><code>applicationId 'de.fzs.habittracker'</code> in <code>build.gradle</code></td></tr>
+    <tr><td>9</td><td><code>adaptiveIcon</code></td><td>launcher icon images in <code>res/mipmap-*</code></td></tr>
+    <tr><td>10</td><td><code>plugins</code>: splash options</td><td><code>&lt;color name="splashscreen_background"&gt;#208AEF&lt;/color&gt;</code></td></tr>
+  </tbody>
+</table>
+
+<p>And the lines that don't touch <code>android/</code>:</p>
+<ol class="notes">
+  <li value="2"><b><code>slug</code></b> is a URL-friendly project name<a class="cite" href="https://docs.expo.dev/versions/latest/config/app/#slug">7</a>, used by Expo's online services, which this project doesn't use.</li>
+  <li value="7"><b><code>ios</code>, <code>web</code></b> are other platforms' settings. Edits there don't affect your APK.</li>
+  <li value="10"><b><code>plugins</code></b> are config plugins: code that edits the native project during prebuild<a class="cite" href="https://docs.expo.dev/config-plugins/introduction/">8</a>. Entries are a name, or <code>[name, options]</code>. The planned release-signing setup will live here too, so it survives every <code>prebuild --clean</code>.</li>
+  <li value="11"><b><code>experiments</code></b> act on the JavaScript side: <code>typedRoutes</code> generates TypeScript types for your routes<a class="cite" href="https://docs.expo.dev/router/reference/typed-routes/">9</a>, and <code>reactCompiler</code> turns on the React Compiler<a class="cite" href="https://docs.expo.dev/guides/react-compiler/">10</a>.</li>
+</ol>
+
+<h3>Two things worth knowing</h3>
+<ul>
+  <li><b>Treat <code>android.package</code> as permanent.</b> The application ID uniquely identifies your app on the device<a class="cite" href="https://developer.android.com/build/configure-app-module#set-application-id">11</a>. Change it and you have a new app as far as Android is concerned, separate from the one already installed (Google Play would treat it as a new app too).</li>
+  <li><b>Permissions you didn't ask for.</b> Your <code>app.json</code> lists none, yet the generated manifest has <code>INTERNET</code>, <code>VIBRATE</code>, <code>SYSTEM_ALERT_WINDOW</code> and two storage permissions. Most permissions come from the template and libraries<a class="cite" href="https://docs.expo.dev/guides/permissions/#android">12</a>. To remove one, list it under <code>android.blockedPermissions</code><a class="cite" href="https://docs.expo.dev/versions/latest/config/app/#blockedpermissions">13</a>. Don't edit the manifest: prebuild would put it back.</li>
+</ul>
+
+<hr>
+
+<section>
+<h2>Practice 1 · Rebuild or not?</h2>
+<p>An agent's PR changes only this. Does the APK on your phone need a rebuild to show it? <span class="score"></span></p>
+
+<div class="exercise sorter" data-buckets="Rebuild|No rebuild">
+  <div class="card" data-answer="Rebuild">
+    <span class="label"><code>name</code>: "Habit Tracker" → "Habits"</span>
+    <span class="why">It becomes the <code>app_name</code> string resource inside the APK.</span>
+  </div>
+  <div class="card" data-answer="Rebuild">
+    <span class="label"><code>orientation</code>: "portrait" → "default"</span>
+    <span class="why">It's an attribute in <code>AndroidManifest.xml</code>, which only Gradle packages.</span>
+  </div>
+  <div class="card" data-answer="Rebuild">
+    <span class="label">The splash plugin's <code>backgroundColor</code></span>
+    <span class="why">The plugin wrote it to <code>colors.xml</code> during prebuild.</span>
+  </div>
+  <div class="card" data-answer="Rebuild">
+    <span class="label">A new <code>adaptiveIcon.foregroundImage</code></span>
+    <span class="why">Icons are native resources in <code>res/mipmap-*</code>.</span>
+  </div>
+  <div class="card" data-answer="No rebuild">
+    <span class="label"><code>web.favicon</code></span>
+    <span class="why">Web-only. Nothing in <code>android/</code> changes.</span>
+  </div>
+  <div class="card" data-answer="No rebuild">
+    <span class="label"><code>ios.icon</code></span>
+    <span class="why">iOS-only. Your APK doesn't care.</span>
+  </div>
+  <div class="card" data-answer="No rebuild">
+    <span class="label">The title text in <code>src/app/index.tsx</code></span>
+    <span class="why">Not <code>app.json</code> at all: a JS change, so Metro handles it (<a href="0002-which-command-when.html">Lesson 2</a>).</span>
+  </div>
+</div>
+<button class="reset">Reset and try again</button>
+</section>
+
+<section>
+<h2>Practice 2 · Reading it like a reviewer</h2>
+<p>The last question revisits Lesson 3. <span class="score"></span></p>
+
+<div class="mcq">
+  <p class="q">A PR changes only <code>android.adaptiveIcon.backgroundColor</code>. You pull and run <code>npx expo start</code>. What do you see?</p>
+  <div class="options">
+    <button data-correct>The old icon stays until you rebuild</button>
+    <button>Metro updates the icon on next save</button>
+    <button>The phone reloads the icon right away</button>
+    <button>Gradle runs automatically in the background now</button>
+  </div>
+  <p class="why">Metro only ships JavaScript. The icon is a native resource, so it changes after <code>prebuild --clean</code> + <code>run:android</code>.</p>
+</div>
+
+<div class="mcq">
+  <p class="q">Where did <code>android:screenOrientation="portrait"</code> in your manifest come from?</p>
+  <div class="options">
+    <button data-correct>Prebuild copied it from orientation in app.json</button>
+    <button>Gradle read it straight from the phone</button>
+    <button>Hermes set it when the app started</button>
+    <button>The template's manifest hard-codes it forever</button>
+  </div>
+  <p class="why">Prebuild writes it from <code>"orientation": "portrait"</code>. Change <code>app.json</code>, rebuild, and the manifest follows.</p>
+</div>
+
+<div class="mcq">
+  <p class="q">An agent "fixes" a permission by editing <code>android/app/src/main/AndroidManifest.xml</code>. Why reject that?</p>
+  <div class="options">
+    <button data-correct>prebuild --clean regenerates android/ and drops edits</button>
+    <button>Gradle cannot read the generated manifest file</button>
+    <button>Android Studio locks manifest files against editing</button>
+    <button>Metro overwrites the manifest on every save</button>
+  </div>
+  <p class="why"><code>android/</code> is gitignored output, so the edit isn't even committed. Use <code>android.permissions</code> / <code>blockedPermissions</code> in <code>app.json</code>, or a config plugin.</p>
+</div>
+
+<div class="mcq">
+  <p class="q">Your <code>package.json</code> says <code>"expo": "~58.1.3"</code>. Would npm accept 58.2.0?</p>
+  <div class="options">
+    <button data-correct>No, tilde stops before the next minor</button>
+    <button>Yes, tilde allows any version within 58</button>
+    <button>Yes, but only after a full rebuild</button>
+    <button>No, tilde means this exact version only</button>
+  </div>
+  <p class="why">Tilde allows patches: ≥58.1.3, &lt;58.2.0. Caret (<code>^</code>) would allow 58.2.0.</p>
+</div>
+<button class="reset">Reset and try again</button>
+</section>
+
+<hr>
+
+<h2>Try it on your machine</h2>
+<p>In <code>habit-tracker-app</code>, open <code>android/app/src/main/res/values/strings.xml</code> and find <code>app_name</code>. Then open <code>android/app/build.gradle</code> and find <code>applicationId</code>. You've just traced two <code>app.json</code> lines into the native project. (Look, don't edit.)</p>
+
+<div class="source">
+  <a href="https://docs.expo.dev/workflow/configuration/">Expo: Configuration with app config</a>, a short page on what app config is for. Use the <a href="https://docs.expo.dev/versions/latest/config/app/">app config reference</a> to look up any field an agent adds.
+</div>
+
+<p>Cheat sheets: <a href="../reference/app-json.html">Reading app.json</a> · <a href="../reference/package-json.html">Reading package.json</a> · <a href="../reference/commands.html">Which command when</a>.</p>
+
+<p class="ask">Anything fuzzy? Ask me in the chat. For example: "do I need the INTERNET permission in a release build if the app is offline?"</p>
+
+<nav class="nav">
+  <a href="0003-reading-package-json.html">← Lesson 3: Reading your package.json</a>
+  <span>Next: reading an Expo Router screen (coming soon)</span>
+</nav>
+
+<p style="font-size:.8rem;color:var(--muted)">Sources: [1] <a href="https://docs.expo.dev/workflow/continuous-native-generation/">Expo CNG</a> · [2] <a href="https://docs.expo.dev/versions/latest/config/app/#name">name</a> · [3] <a href="https://docs.expo.dev/versions/latest/config/app/#orientation">orientation</a> · [4] <a href="https://docs.expo.dev/linking/into-your-app/#add-a-custom-scheme-in-app-config">scheme</a> · [5] <a href="https://docs.expo.dev/versions/latest/config/app/#userinterfacestyle">userInterfaceStyle</a> · [6] <a href="https://docs.expo.dev/versions/latest/config/app/#package">package</a> · [7] <a href="https://docs.expo.dev/versions/latest/config/app/#slug">slug</a> · [8] <a href="https://docs.expo.dev/config-plugins/introduction/">config plugins</a> · [9] <a href="https://docs.expo.dev/router/reference/typed-routes/">typed routes</a> · [10] <a href="https://docs.expo.dev/guides/react-compiler/">React Compiler</a> · [11] <a href="https://developer.android.com/build/configure-app-module#set-application-id">Android: application ID</a> · [12] <a href="https://docs.expo.dev/guides/permissions/#android">Expo permissions</a> · [13] <a href="https://docs.expo.dev/versions/latest/config/app/#blockedpermissions">blockedPermissions</a></p>
+
+</main>
+</body>
+</html>

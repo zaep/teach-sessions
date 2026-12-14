@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reference · Reading app.json</title>
+<link rel="stylesheet" href="../assets/course.css">
+</head>
+<body>
+<div class="page">
+
+<p class="kicker">Reference · from <a href="../lessons/0004-reading-app-json.html">Lesson 4</a></p>
+<h1>Reading app.json</h1>
+<p class="subtitle">app.json is the source; android/ is generated output. Native line changed → rebuild.</p>
+
+<h3>Fields in this project</h3>
+<table>
+  <thead><tr><th>Field</th><th>Meaning</th><th>Lands in android/ as</th><th>Rebuild?</th></tr></thead>
+  <tbody>
+    <tr><td><code>name</code></td><td>Home-screen name</td><td><code>app_name</code> in <code>strings.xml</code></td><td>Yes</td></tr>
+    <tr><td><code>version</code></td><td>Human version</td><td><code>versionName</code> in <code>build.gradle</code></td><td>Yes</td></tr>
+    <tr><td><code>android.versionCode</code></td><td>Integer; +1 per release</td><td><code>versionCode</code> (currently 1)</td><td>Yes</td></tr>
+    <tr><td><code>orientation</code></td><td>Locks rotation</td><td><code>screenOrientation</code> in manifest</td><td>Yes</td></tr>
+    <tr><td><code>scheme</code></td><td>Deep-link scheme <code>habittracker://</code></td><td>manifest <code>&lt;data android:scheme&gt;</code></td><td>Yes</td></tr>
+    <tr><td><code>userInterfaceStyle</code></td><td>Follow system dark mode</td><td>string resource (expo-system-ui)</td><td>Yes</td></tr>
+    <tr><td><code>android.package</code></td><td>Application ID. Treat as permanent.</td><td><code>applicationId</code></td><td>Yes</td></tr>
+    <tr><td><code>android.adaptiveIcon</code>, <code>icon</code></td><td>Launcher icon</td><td><code>res/mipmap-*</code></td><td>Yes</td></tr>
+    <tr><td><code>android.permissions</code> / <code>blockedPermissions</code></td><td>Add / remove manifest permissions</td><td><code>&lt;uses-permission&gt;</code></td><td>Yes</td></tr>
+    <tr><td><code>plugins</code></td><td>Config plugins: edit native files at prebuild</td><td>wherever the plugin writes</td><td>Yes</td></tr>
+    <tr><td><code>experiments</code></td><td>JS-side features (typed routes, React Compiler)</td><td>—</td><td>Not via android/</td></tr>
+    <tr><td><code>slug</code>, <code>ios</code>, <code>web</code></td><td>Expo services / other platforms</td><td>—</td><td>No</td></tr>
+  </tbody>
+</table>
+
+<h3>Rules</h3>
+<ul>
+  <li>Never edit <code>android/</code> by hand: <code>npx expo prebuild --clean</code> regenerates it, and it's gitignored.</li>
+  <li>Native change workflow: edit <code>app.json</code> → <code>npx expo prebuild --clean</code> → <code>npx expo run:android --device</code>.</li>
+  <li>Unwanted permission from a library: <code>android.blockedPermissions</code> with the full name, e.g. <code>android.permission.SYSTEM_ALERT_WINDOW</code>.</li>
+  <li>Look up any unfamiliar field in the <a href="https://docs.expo.dev/versions/latest/config/app/">app config reference</a>.</li>
+</ul>
+
+<h3>Sources</h3>
+<p style="font-size:.9rem">
+<a href="https://docs.expo.dev/workflow/configuration/">Expo app config</a> ·
+<a href="https://docs.expo.dev/versions/latest/config/app/">app config reference</a> ·
+<a href="https://docs.expo.dev/workflow/continuous-native-generation/">CNG</a> ·
+<a href="https://docs.expo.dev/config-plugins/introduction/">config plugins</a> ·
+<a href="https://docs.expo.dev/guides/permissions/">permissions</a>
+</p>
+
+</div>
+</body>
+</html>

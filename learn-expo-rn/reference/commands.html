@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reference · Which command when</title>
+<link rel="stylesheet" href="../assets/course.css">
+</head>
+<body>
+<div class="page">
+
+<p class="kicker">Reference · from <a href="../lessons/0002-which-command-when.html">Lesson 2</a></p>
+<h1>Which command when</h1>
+<p class="subtitle">JS changed → Metro. Native changed (library, app.json, SDK) → Gradle.</p>
+
+<h3>Decide in order</h3>
+<ol class="flow">
+  <li><span class="if"><code>package-lock.json</code> changed (pull, fresh clone)</span><span class="then"><code>npm ci</code>, then continue</span></li>
+  <li><span class="if">Native library added/removed, <code>app.json</code> changed, SDK upgraded, or <code>android/</code> missing</span><span class="then">rebuild</span></li>
+  <li><span class="if">Only <code>.ts</code> / <code>.tsx</code> changed</span><span class="then"><code>npx expo start</code></span></li>
+</ol>
+
+<h3>Commands</h3>
+<table>
+  <thead><tr><th>Command</th><th>When</th><th>uv analogy</th></tr></thead>
+  <tbody>
+    <tr><td><code>npm ci</code></td><td>Make <code>node_modules/</code> match the lockfile exactly</td><td><code>uv sync --locked</code></td></tr>
+    <tr><td><code>npx expo install &lt;pkg&gt;</code></td><td>Add an Expo/native package (SDK-matched version)</td><td><code>uv add</code></td></tr>
+    <tr><td><code>npm install -D &lt;pkg&gt;</code></td><td>Add a dev-only tool (not Expo-specific)</td><td><code>uv add --dev</code></td></tr>
+    <tr><td><code>npx expo start</code></td><td>Daily dev: start Metro; dev build connects</td><td>dev server</td></tr>
+    <tr><td><code>npx expo prebuild --clean</code></td><td>Regenerate <code>android/</code> from <code>app.json</code></td><td>—</td></tr>
+    <tr><td><code>npx expo run:android --device</code></td><td>Gradle build + install debug APK on phone + start Metro</td><td>rebuild image</td></tr>
+    <tr><td><code>npm run &lt;name&gt;</code></td><td>Run a <code>"scripts"</code> entry from <code>package.json</code></td><td>task runner</td></tr>
+    <tr><td><code>npx create-expo-app@latest</code></td><td>Scaffold a new project (once)</td><td><code>uv init</code> + template</td></tr>
+  </tbody>
+</table>
+
+<h3>Gotchas</h3>
+<ul>
+  <li>Installing a native package on the PC doesn't change the APK on the phone. Rebuild.</li>
+  <li><code>npx expo …</code> uses the project's own Expo CLI (like <code>uv run</code>); don't install it globally.</li>
+  <li>Without <code>--device</code>, <code>run:android</code> targets an emulator.</li>
+</ul>
+
+<h3>Sources</h3>
+<p style="font-size:.9rem">
+<a href="https://docs.expo.dev/develop/development-builds/introduction/#rebuild-when-native-code-changes">Expo: when to rebuild</a> ·
+<a href="https://docs.expo.dev/more/expo-cli/">Expo CLI</a> ·
+<a href="https://docs.expo.dev/guides/local-app-development/">Expo local builds</a> ·
+<a href="https://docs.npmjs.com/cli/v10/commands/npm-ci">npm ci</a> ·
+<a href="https://docs.npmjs.com/cli/v10/commands/npm-install">npm install</a> ·
+<a href="https://docs.npmjs.com/cli/v10/commands/npx">npx</a>
+</p>
+
+</div>
+</body>
+</html>
