@@ -7,7 +7,8 @@ from item import Item
 
 class Cart:
 
-    items = []
+    def __init__(self):
+        self.items = []
 
     def total(self):
         return sum(item.price for item in self.items)

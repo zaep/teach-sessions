@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lesson 3 · Stand-ins at the edges</title>
+<link rel="stylesheet" href="../assets/style.css">
+<link rel="stylesheet" href="../assets/quiz.css">
+<link rel="stylesheet" href="../assets/reveal.css">
+<script src="../assets/quiz.js" defer></script>
+<script src="../assets/reveal.js" defer></script>
+</head>
+<body>
+<main>
+
+<nav class="course">TDD for working with agents · Lesson 3 of ~6 · <a href="0002-choosing-seams.html">← lesson 2</a> · <a href="../reference/tdd-cheatsheet.html">cheat sheet</a></nav>
+
+<h1>Stand-ins at the edges</h1>
+<p class="subtitle">Fakes, stubs and mocks: which dependencies your agent may swap out, and how to spot a test that swaps too much.</p>
+
+<p>Lesson 2 left three loose ends in <code>return_book</code>: it sends a real email, it asks for <code>today()</code>, and it writes to a real database. A test can't run that way. It would spam a member, give a different answer tomorrow, and need Postgres running. By the end of this lesson you'll know which of those to swap, how, and what to say when your agent wants to swap everything. About fifteen minutes.</p>
+
+<h2>0 · Warm-up from last time</h2>
+
+<div class="quiz" data-correct="2">
+  <p class="q">The agent proposes a test for <code>Cart._round_to_cents</code> directly. Your reply?</p>
+  <ol class="options">
+    <li>Accept: rounding bugs are very costly</li>
+    <li>Accept: small functions give precise failures</li>
+    <li>Reject: private helper, test through total()</li>
+    <li>Reject: rounding is too trivial, skip</li>
+  </ol>
+  <div class="why">It's a helper only <code>Cart</code> calls. Test rounding through the public seam, e.g. a price of 9.995 via <code>Cart.total()</code>. You did exactly this kind of thing when you caught the shared-list bug through <code>total()</code>, not <code>cart.items</code>.</div>
+</div>
+
+<h2>1 · The rule: swap only what's outside your code</h2>
+
+<p>A <strong>test double</strong> (here: a <em>stand-in</em>) is any object you pass in place of a real dependency during a test. Pocock's <code>/tdd</code> skill says exactly where they belong:</p>
+
+<div class="key">Mock at <strong>system boundaries</strong> only: external APIs (payment, email), databases (sometimes; prefer a test DB), time and randomness, the file system (sometimes). <strong>Don't mock</strong> your own classes, internal collaborators, anything you control.<span class="sidenote">From the skill's <code>mocking.md</code> (<a href="https://github.com/mattpocock/skills">mattpocock/skills</a>). Your agent reads this file, so this is the rule it should be following.</span></div>
+
+<p>Google's testing chapter says the same thing from the other side: <q>A real implementation should be preferred over a test double.</q> Their reason: <q>We prefer realistic tests because they give more confidence that the system under test is working properly.</q> (<a href="https://abseil.io/resources/swe-book/html/ch13.html">Software Engineering at Google, ch. 13</a>) Every stand-in is a place where your test is no longer checking the real thing.</p>
+
+<p>So for each dependency, ask: <em>is this my code, fast and predictable?</em> Keep it real. <em>Is it outside, slow, non-deterministic, or does it have effects in the world?</em> Swap it.</p>
+
+<figure>
+<svg viewBox="0 0 640 230" role="img" aria-label="return_book with late_fee kept real inside it. Three dependencies cross the edge: email is replaced by FakeEmail, today by a fixed date, loans by an in-memory fake.">
+  <g font-family="Georgia, serif" font-size="14">
+    <rect x="10" y="20" width="330" height="190" fill="none" stroke="#1d1d1b" stroke-width="2"/>
+    <text x="24" y="44">return_book(loan_id, loans, email, today)</text>
+    <text x="24" y="62" font-size="12" fill="#2f6b3a">your code · runs for real in the test</text>
+    <rect x="40" y="85" width="200" height="40" fill="#f3f1e7" stroke="#d8d4c8"/>
+    <text x="54" y="110">late_fee  <tspan fill="#2f6b3a" font-size="12">real</tspan></text>
+    <rect x="40" y="140" width="200" height="40" fill="#f3f1e7" stroke="#d8d4c8"/>
+    <text x="54" y="165">Loan, Return  <tspan fill="#2f6b3a" font-size="12">real</tspan></text>
+    <line x1="400" y1="10" x2="400" y2="222" stroke="#a3341f" stroke-dasharray="6 4"/>
+    <text x="404" y="222" font-size="11" fill="#a3341f">system boundary</text>
+    <g font-size="13">
+      <line x1="340" y1="60" x2="430" y2="60" stroke="#6b6760"/>
+      <text x="436" y="56">email</text><text x="436" y="72" font-size="12" fill="#a3341f">→ FakeEmail (records receipts)</text>
+      <line x1="340" y1="115" x2="430" y2="115" stroke="#6b6760"/>
+      <text x="436" y="111">today</text><text x="436" y="127" font-size="12" fill="#a3341f">→ date(2026, 1, 10)</text>
+      <line x1="340" y1="170" x2="430" y2="170" stroke="#6b6760"/>
+      <text x="436" y="166">loans</text><text x="436" y="182" font-size="12" fill="#a3341f">→ InMemoryLoans or a test DB</text>
+    </g>
+  </g>
+</svg>
+<figcaption>Stand-ins only where the arrows cross the dashed line. Everything inside the box is yours and stays real.</figcaption>
+</figure>
+
+<h2>2 · Three words your agent will use</h2>
+
+<p>Martin Fowler, borrowing Gerard Meszaros' vocabulary, lists five kinds of test double (<a href="https://martinfowler.com/articles/mocksArentStubs.html#TheDifferenceBetweenMocksAndStubs">Mocks Aren't Stubs</a>). Three come up in almost every agent session:<span class="sidenote">The other two: a <strong>dummy</strong> is <q>passed around but never actually used</q>; a <strong>spy</strong> is a stub that <q>also record[s] some information based on how [it was] called</q>. People and agents blur these names. When unsure, ask "what does this test actually check?"</span></p>
+
+<dl>
+  <dt>Fake</dt>
+  <dd>A working implementation with a shortcut that makes it unfit for production. <code>InMemoryLoans</code> keeps loans in a dict instead of Postgres. You check <em>outcomes</em> through it: <code>loans.get(1).returned</code>.</dd>
+  <dt>Stub</dt>
+  <dd>Gives canned answers. Passing <code>today=date(2026, 1, 10)</code> is the simplest stub there is: a fixed value instead of the real clock.</dd>
+  <dt>Mock</dt>
+  <dd>Pre-programmed with expectations about which calls it should receive; the test then checks those calls (<code>assert_called_once_with(...)</code>). Fowler: <q>only mocks insist upon behavior verification.</q></dd>
+</dl>
+
+<p>That last point is the one to watch. Checking the <em>state</em> afterwards (what got stored, what got returned, what receipt is in the outbox) survives refactoring. Checking <em>which calls happened</em> breaks whenever the internals change. Google: <q>emphasizing state testing is more scalable; it reduces test brittleness</q>. Interaction checks are for when you can't use a real implementation or a fake (<a href="https://abseil.io/resources/swe-book/html/ch13.html">ch. 13, "Interaction Testing"</a>).</p>
+
+<h2>3 · You can only swap what's passed in</h2>
+
+<p>Here is <code>return_book</code> the way an agent might first write it:</p>
+
+<p class="label bad">hard to test</p>
+<pre class="bad">def return_book(loan_id):
+    email = SendGridEmail(os.environ["SENDGRID_KEY"])   # built inside
+    days_late = (date.today() - loan.due).days          # asks the real clock
+    ...</pre>
+
+<p>The test has no way in. The fix is <strong>dependency injection</strong>: dependencies are <q>passed to it rather than instantiated directly, making it possible for these dependencies to be substituted in tests</q> (<a href="https://abseil.io/resources/swe-book/html/ch13.html">Google, ch. 13, "Seams"</a>). Pocock's <code>mocking.md</code> shows the same before/after.</p>
+
+<p class="label good">easy to test</p>
+<pre class="good">def return_book(loan_id, loans, email, today) -> Return:
+    ...
+# production:  return_book(7, PostgresLoans(db), SendGridEmail(key), date.today())
+# test:        return_book(1, InMemoryLoans([...]), FakeEmail(), date(2026, 1, 10))</pre>
+
+<p>This is Feathers' seam from lesson 2, now doing its second job: a place where you <em>alter behaviour without editing in that place</em>. In Pocock's vocabulary, <code>SendGridEmail</code> and <code>FakeEmail</code> are two <strong>adapters</strong> at the same seam. His <code>codebase-design</code> skill adds a test for whether such a seam is worth having: <q>One adapter means a hypothetical seam. Two adapters means a real one.</q> Production plus test makes two.</p>
+
+<p class="callout">Python can also swap things <em>without</em> injection, using <code>unittest.mock.patch("library.late_fee")</code>. It's tempting for agents because it needs no design change. But <code>patch</code> targets a name inside your module, so the test is coupled to how the code is written. Treat a <code>patch</code> of your own code as a smell.</p>
+
+<h2>4 · Your turn: real or stand-in?</h2>
+
+<p>Your agent is writing the outer test for <code>return_book</code>. For each dependency, decide from memory.</p>
+
+<div class="quiz" data-correct="3">
+  <p class="q">The email provider (SendGrid)</p>
+  <ol class="options">
+    <li>Real: tests should use real services</li>
+    <li>Real: emails are cheap to send</li>
+    <li>Skip: don't test anything that emails</li>
+    <li>Stand-in: external, slow, and has effects</li>
+  </ol>
+  <div class="why">It's outside your code and does something in the world. Pass a <code>FakeEmail</code> that records receipts, then check what it recorded. The receipt is part of the behaviour, so "skip" loses something real.</div>
+</div>
+
+<div class="quiz" data-correct="1">
+  <p class="q"><code>late_fee</code>, called inside <code>return_book</code></p>
+  <ol class="options">
+    <li>Stand-in: isolate return_book from billing logic</li>
+    <li>Real: your own code, fast, deterministic</li>
+    <li>Stand-in: every dependency should be swapped</li>
+    <li>Real: stand-ins are always a mistake</li>
+  </ol>
+  <div class="why">Your code, pure, instant. Keep it real; it also has its own tests at the inner seam. Google warns that replacing every dependency <q>arbitrarily isolates the system under test</q>. "Always a mistake" is too strong: email still needs one.</div>
+</div>
+
+<div class="quiz" data-correct="0">
+  <p class="q"><code>today()</code></p>
+  <ol class="options">
+    <li>Stand-in: pass a fixed date in</li>
+    <li>Real: dates are just plain numbers</li>
+    <li>Real: run the tests at midnight</li>
+    <li>Skip: time cannot be tested reliably</li>
+  </ol>
+  <div class="why">Time is non-deterministic: a test using the real clock gives a different fee next week. Pass the date in. Now "returned exactly on the due date" is one line of setup.</div>
+</div>
+
+<div class="quiz" data-correct="2">
+  <p class="q">The <code>loans</code> repository (Postgres)</p>
+  <ol class="options">
+    <li>Mock: assert each SQL call made</li>
+    <li>Real: point tests at production data</li>
+    <li>Either: a test database or fake</li>
+    <li>Skip: databases are not your code</li>
+  </ol>
+  <div class="why">Pocock: databases "sometimes; prefer test DB". A throwaway test database is most realistic; an in-memory fake with the same interface is faster. Either way, read results back through <code>loans.get()</code>, never by asserting SQL calls.</div>
+</div>
+
+<p>Now the agent shows you its test:</p>
+
+<pre class="bad">@patch("library.late_fee", return_value=Decimal("1.00"))
+def test_return_book(mock_fee):
+    email = Mock()
+    return_book(1, loans, email, today=date(2026, 1, 10))
+    mock_fee.assert_called_once_with(5, "adult")
+    email.send_receipt.assert_called_once()</pre>
+
+<div class="quiz" data-correct="3">
+  <p class="q">What's wrong with it?</p>
+  <ol class="options">
+    <li>Nothing: every dependency is isolated nicely</li>
+    <li>It should also mock the loans</li>
+    <li>Tautological: it recomputes the fee value</li>
+    <li>Over-mocked: patches own code, checks calls</li>
+  </ol>
+  <div class="why">It replaces <code>late_fee</code> (your code) with a canned 1.00, so a real fee bug can't fail this test. Then it checks <em>calls</em>, not outcomes: nothing asserts the returned fee, that the loan is marked returned, or what the receipt said. Pocock's skill names this exact smell: a test that <q>mocks internal collaborators</q>.</div>
+</div>
+
+<div class="quiz" data-correct="1">
+  <p class="q">A teammate renames <code>late_fee</code> to <code>calculate_late_fee</code>. Behaviour is unchanged. That test…</p>
+  <ol class="options">
+    <li>passes, exactly as intended</li>
+    <li>fails, though nothing broke</li>
+    <li>catches a billing bug</li>
+    <li>is skipped by pytest</li>
+  </ol>
+  <div class="why"><code>patch("library.late_fee")</code> now points at a name that no longer exists, so the test errors. Lesson 1's tell for implementation coupling: it breaks on a refactor while behaviour stayed the same.</div>
+</div>
+
+<div class="quiz" data-correct="2">
+  <p class="q">In the "hard to test" version from section 3, why can't a test swap the email?</p>
+  <ol class="options">
+    <li>SendGrid has no test mode available</li>
+    <li>Python cannot replace objects while running</li>
+    <li>It's created inside, not passed in</li>
+    <li>Email sending should never be swapped</li>
+  </ol>
+  <div class="why">No seam: the function builds its own <code>SendGridEmail</code>. Inject it as a parameter and the test can pass a fake. (Python <em>can</em> patch it, but that's the coupled route from the callout.)</div>
+</div>
+
+<p id="quiz-score"></p>
+
+<div class="reveal">
+  <p class="prompt">The agent asks: <em>"For return_book I'll mock loans, late_fee, email and the clock, and assert each was called with the right arguments. OK?"</em> Write your reply. Say what to swap, how, and what to assert instead.</p>
+  <div class="model">
+<pre>Not quite. Only swap what's outside our code:
+- email: a hand-written FakeEmail that records receipts; assert on what it recorded.
+- today: pass a fixed date, e.g. today=date(2026, 1, 10).
+- loans: in-memory fake (or a test DB); read back via loans.get(), don't assert calls.
+- late_fee: keep it real. It's our code and has its own tests.
+Assert outcomes (returned fee, loan marked returned, receipt sent), not which calls happened.</pre>
+  <p>Compare: did you keep <code>late_fee</code> real? Did you ask for <em>state</em> assertions instead of call checks? If the code builds its own email client, you'd also add: "inject the email client and the date as parameters first."</p>
+  </div>
+</div>
+
+<h2>5 · Write the stand-in yourself <span style="font-size:0.9rem;color:var(--muted)">(10 minutes)</span></h2>
+
+<p>I've put the injected version in <code>examples/lesson3/</code>: <code>library.py</code> (with a ready-made <code>InMemoryLoans</code> fake) and <code>test_library.py</code> (one inner-seam test, passing).</p>
+<ol class="steps">
+  <li>Run it: <code>uv run --with pytest python -m pytest</code> in <code>examples/lesson3</code>. One test, <span class="green">green</span>.</li>
+  <li>In <code>test_library.py</code>, write a <code>FakeEmail</code> class: a <code>send_receipt(to, fee)</code> method that appends to a list, nothing else. About five lines.</li>
+  <li>Write <code>test_returning_a_book_five_days_late_charges_and_emails_the_fee</code>: an adult loan due 5 January, returned 10 January. Assert three outcomes: the returned fee is <code>Decimal("1.00")</code>, <code>loans.get(1).returned</code> is true, and your fake recorded one receipt with that fee.</li>
+  <li>Prove the test can fail: change <code>GRACE_DAYS</code> to 2 in <code>library.py</code>, run, see <span class="red">red</span>, change it back.</li>
+</ol>
+
+<details>
+<summary>Model answer (open after you've tried)</summary>
+<pre>class FakeEmail:
+    def __init__(self):
+        self.sent = []
+
+    def send_receipt(self, to, fee):
+        self.sent.append((to, fee))
+
+
+def test_returning_a_book_five_days_late_charges_and_emails_the_fee():
+    loans = InMemoryLoans([Loan(1, "ada@example.com", "adult", due=date(2026, 1, 5))])
+    email = FakeEmail()
+
+    result = return_book(1, loans, email, today=date(2026, 1, 10))
+
+    assert result.fee == Decimal("1.00")
+    assert loans.get(1).returned
+    assert email.sent == [("ada@example.com", Decimal("1.00"))]</pre>
+<p>Note what's real: <code>late_fee</code>, <code>Loan</code>, <code>Return</code>, all the logic in <code>return_book</code>. Only the three edges are swapped, and every assertion checks state.</p>
+</details>
+
+<div class="callout">
+<strong>Primary source:</strong> <a href="https://abseil.io/resources/swe-book/html/ch13.html"><em>Software Engineering at Google</em>, ch. 13: Test Doubles</a> (Andrew Trenk and Dillon Bly). Read the sections <em>Prefer Realism Over Isolation</em> and <em>Prefer State Testing Over Interaction Testing</em>, about 15 minutes. For the vocabulary, skim the first section of Fowler's <a href="https://martinfowler.com/articles/mocksArentStubs.html"><em>Mocks Aren't Stubs</em></a>.
+</div>
+
+<footer class="lesson-end">
+<p><strong>Stuck or curious?</strong> Ask me (your agent) anything: "what if the external API has no test mode?", "how do I know my fake behaves like the real thing?", "is a fake that records calls just a mock?", "when is <code>patch</code> actually fine?". Your questions shape the next lesson.</p>
+<p>Reference: <a href="../reference/tdd-cheatsheet.html">TDD cheat sheet</a> · Previous: <a href="0002-choosing-seams.html">Lesson 2 · Choosing seams</a> · Next: <em>Lesson 4 · Smells drill: reviewing the agent's tests</em> (coming next session)</p>
+</footer>
+
+</main>
+</body>
+</html>

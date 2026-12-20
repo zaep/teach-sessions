@@ -16,6 +16,8 @@
   Long practical tour of test levels; "Test for observable behaviour instead." Use for: what level to test at, unit vs integration.
 - [Agent skill: Matt Pocock's `tdd` and `codebase-design` skills (mattpocock-skills plugin v1.3.1)](https://github.com/mattpocock/skills)
   The exact instructions the user's agent follows. Local copy: `~/.claude/plugins/cache/claude-plugins-official/mattpocock-skills/1.3.1/skills/engineering/tdd/` and `.../codebase-design/`. Use for: the vocabulary the agent will use (seam, interface, module, adapter, depth, tracer bullet, vertical slice).
+- [Book chapter: "Test Doubles" in _Software Engineering at Google_ (Andrew Trenk, Dillon Bly)](https://abseil.io/resources/swe-book/html/ch13.html)
+  Prefer real implementations over doubles, fakes over stubs/mocks, state testing over interaction testing; defines dependency injection and fakes. Use for: the test doubles lesson, the over-mocking smell.
 - [Docs: pytest "Get started"](https://docs.pytest.org/en/stable/getting-started.html)
   Use for: hands-on Python exercises.
 

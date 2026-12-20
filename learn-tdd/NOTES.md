@@ -8,7 +8,9 @@
 - Glossary (reference/glossary.html) not created yet: add terms only once the learner has used them correctly.
 
 - Assets: style.css, quiz.js/.css (multiple choice), reveal.js/.css (write-then-compare free recall). Use reveal for "write your reply to the agent" drills.
-- Lesson 2 used a library `return_book` / `late_fee` example for transfer. Lesson 3 should pick up its loose ends: email provider, `today()` (time), the `loans` repository as a stand-in candidate.
+- Lesson 2/3 use the library `return_book` / `late_fee` example. Lesson 3 resolved its loose ends (email → FakeEmail, today → injected date, loans → InMemoryLoans or test DB). Runnable code in `examples/lesson3/`.
+- Run pytest with `uv run --with pytest python -m pytest` (system Python 3.13 has no pytest).
+- Hands-on model answers go in `<details>` (styled in style.css).
 
 ## Planned arc (adjust to learning records)
 1. The loop + "test behaviour through the public interface" (lesson 0001)

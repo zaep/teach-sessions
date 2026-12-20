@@ -20,3 +20,7 @@ def test_two_items_add_up():
     total = cart.total()          # act: do the one thing
 
     assert total == 23            # assert: check the outcome
+
+def test_a_new_cart_starts_empty_even_after_another_was_used():
+    Cart().add("book", price=20)
+    assert Cart().total() == 0

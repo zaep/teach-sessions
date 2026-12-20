@@ -8,7 +8,7 @@
 </head>
 <body class="reference">
 <main>
-<nav class="course">TDD for working with agents · reference · lessons: <a href="../lessons/0001-the-loop-and-the-one-rule.html">1</a> · <a href="../lessons/0002-choosing-seams.html">2</a></nav>
+<nav class="course">TDD for working with agents · reference · lessons: <a href="../lessons/0001-the-loop-and-the-one-rule.html">1</a> · <a href="../lessons/0002-choosing-seams.html">2</a> · <a href="../lessons/0003-stand-ins-at-the-edges.html">3</a></nav>
 <h1>TDD cheat sheet</h1>
 <p class="subtitle">Grows with each lesson. Print it, keep it next to your agent sessions.</p>
 
@@ -50,6 +50,7 @@
   <li>A test checks the database instead of reading back through the interface (<em>side channel</em>).</li>
   <li>The expected value is computed the way the code computes it (<em>tautological</em>).</li>
   <li>It refactors while a test is red, or deletes assertions to get green.</li>
+  <li>It mocks or <code>patch</code>es your own code, or only asserts <code>assert_called_with</code> (<em>over-mocked</em>).</li>
 </ul>
 </section>
 
@@ -76,6 +77,18 @@ Add &lt;seam&gt;: &lt;what nothing else catches&gt;.</pre>
 </section>
 
 <section>
+<h2>Stand-ins <small>(lesson 3)</small></h2>
+<p><strong>Swap only at system boundaries:</strong> external APIs (payment, email), databases (sometimes; prefer a test DB), time, randomness, file system. <strong>Keep real:</strong> your own classes and functions. <small>(Pocock <code>mocking.md</code>; <a href="https://abseil.io/resources/swe-book/html/ch13.html">Google ch. 13</a>: "A real implementation should be preferred over a test double.")</small></p>
+<dl>
+  <dt>Fake</dt><dd>Works, but with a shortcut (in-memory DB). Check outcomes through it.</dd>
+  <dt>Stub</dt><dd>Canned answer (a fixed <code>today</code>).</dd>
+  <dt>Mock</dt><dd>Expects specific calls; test checks the calls. Brittle: use only when no real or fake will do.</dd>
+</dl>
+<p><strong>Dependency injection:</strong> pass dependencies in as parameters so a test can hand over a stand-in. Production and test adapter = two adapters = a real seam.</p>
+<p>Assert <em>state</em> (what was returned, stored, sent), not <em>which calls happened</em>.</p>
+</section>
+
+<section>
 <h2>pytest minimum</h2>
 <pre>def test_two_items_add_up():
     cart = Cart()
@@ -91,6 +104,8 @@ Add &lt;seam&gt;: &lt;what nothing else catches&gt;.</pre>
   <li><a href="https://newsletter.kentbeck.com/p/canon-tdd">Kent Beck: Canon TDD</a></li>
   <li><a href="https://abseil.io/resources/swe-book/html/ch12.html">Software Engineering at Google, ch. 12: Unit Testing</a> (esp. "Test via Public APIs")</li>
   <li><a href="https://www.informit.com/articles/article.aspx?p=359417&amp;seqNum=2">Michael Feathers: Seams</a></li>
+  <li><a href="https://abseil.io/resources/swe-book/html/ch13.html">Software Engineering at Google, ch. 13: Test Doubles</a></li>
+  <li><a href="https://martinfowler.com/articles/mocksArentStubs.html">Martin Fowler: Mocks Aren't Stubs</a></li>
   <li><a href="https://martinfowler.com/articles/practical-test-pyramid.html">Ham Vocke: The Practical Test Pyramid</a></li>
 </ul>
 </section>
