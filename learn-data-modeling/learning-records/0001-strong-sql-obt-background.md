@@ -4,4 +4,6 @@ The learner has 10+ years in BI, mainly web analytics in one-big-table models on
 
 **Evidence**: self-reported on 2026-12-25.
 
+**Correction**: the work migration starts from a star-like SQL Server warehouse, not from Hive/Impala. See LR-0002.
+
 **Implications**: they probably know double counting from experience but may not know the name for its cause (mixed grain). Lesson 1 tests this. Grain is not yet demonstrated.

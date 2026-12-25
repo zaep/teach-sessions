@@ -11,6 +11,12 @@
   Why grain comes first and must be stated in business terms. Use for: lesson 1.
 - [Article: "Fables and Facts", Margy Ross (2004)](https://www.kimballgroup.com/2004/10/fables-and-facts/)
   Rebuts common myths (single grain is inflexible, stars are only for summaries). Use for: arguing the case with colleagues.
+- [Article: "Fistful of Flaws", Margy Ross (2003)](https://www.kimballgroup.com/2003/10/fistful-of-flaws/)
+  The list of flaws the Kimball Group looks for in design reviews. Use for: every review drill; spine of the course.
+- [Article: "Differences of Opinion", Margy Ross (2004)](https://www.kimballgroup.com/2004/03/differences-of-opinion/)
+  Kimball vs Inmon's Corporate Information Factory, and hybrids. Written from the Kimball side. Use for: lesson 4.
+- [Design Tip #95: header/line patterns to avoid (2007)](https://www.kimballgroup.com/2007/10/design-tip-95-patterns-to-avoid-when-modeling-headerline-item-transactions/)
+  Two flawed ways to model orders and invoices. Use for: lesson 3.
 
 ### Medallion
 - [Databricks docs: What is the medallion lakehouse architecture?](https://docs.databricks.com/aws/en/lakehouse/medallion)
@@ -28,7 +34,7 @@
 
 ### Physical platform
 - [Trino: Iceberg connector](https://trino.io/docs/current/connector/iceberg.html) · [Trino: dynamic filtering](https://trino.io/docs/current/admin/dynamic-filtering.html) · [Iceberg: partitioning](https://iceberg.apache.org/docs/latest/partitioning/)
-  Use for: the physical side of star vs wide table (lesson 7).
+  Use for: the physical side of star vs wide table (lesson 8).
 - [Fivetran: Star schema vs. OBT](https://www.fivetran.com/blog/star-schema-vs-obt)
   Vendor benchmark on Redshift, Snowflake and BigQuery; wide table 25–50% faster. Use for: the performance argument, with care (Trino not tested).
 
@@ -40,5 +46,7 @@ Preference for this topic not confirmed yet.
   Large and opinionated. Use for: "how do people really do this" and migration stories.
 
 ## Gaps
+- Inmon's own account of his approach: only the Kimball side is listed so far. Find a primary source before lesson 4.
+- Trustworthy guidance on moving SQL Server warehouse designs (identity keys, enforced constraints, indexes) to Trino/Iceberg.
 - No independent benchmark of star schema vs wide table on Trino + Iceberg found yet.
 - No strong primary source yet on dimensional modeling of web analytics (hits, sessions). Check the clickstream material in the _Toolkit_ before the capstone.

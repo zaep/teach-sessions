@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Design review checklist</title>
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body class="reference">
+<main>
+<nav class="course">Data modeling · reference · lessons: <a href="../lessons/0001-what-does-one-row-mean.html">1</a> · <a href="grain-cheatsheet.html">grain cheat sheet</a></nav>
+<h1>Design review checklist</h1>
+<p class="subtitle">For a schema you inherited, or one an agent just proposed.</p>
+
+<p>The questions follow Margy Ross's <a href="https://www.kimballgroup.com/2003/10/fistful-of-flaws/"><em>Fistful of Flaws</em></a>, the Kimball Group's list of common design flaws. The ones across the warehouse come from her <a href="https://www.kimballgroup.com/2004/03/differences-of-opinion/"><em>Differences of Opinion</em></a>, and the verdict format is this course's own. The small numbers show which lesson covers each one, so unfamiliar items are fine for now.</p>
+
+<div class="ref-grid">
+<section>
+<h2>Before you start</h2>
+<ul>
+  <li>Which business process does this measure, and what do people ask of it? Without the requirements you can't judge a design. <small>(2)</small></li>
+</ul>
+<h2>Fact tables</h2>
+<ul>
+  <li>Can you say the grain in one business sentence? Do two people say the same one? <small>(<a href="../lessons/0001-what-does-one-row-mean.html">1</a>)</small></li>
+  <li>Is it the lowest practical level of detail? <small>(<a href="../lessons/0001-what-does-one-row-mean.html">1</a>)</small></li>
+  <li>Is every number at that grain? <small>(<a href="../lessons/0001-what-does-one-row-mean.html">1</a>)</small></li>
+  <li>Any year-to-date or other running totals? <small>(3)</small></li>
+  <li>Any text, codes or flags that belong in a dimension? <small>(3)</small></li>
+  <li>Months as columns instead of rows? <small>(3)</small></li>
+  <li>More than about 20 foreign keys, or separate keys for brand, category and department? <small>(4)</small></li>
+</ul>
+</section>
+
+<section>
+<h2>Dimensions</h2>
+<ul>
+  <li>Does every code have a readable description? <small>(4)</small></li>
+  <li>Are hierarchies split into chains of tables (snowflaked) without a good reason? <small>(4)</small></li>
+  <li>Many bridge tables? The fact's grain may be wrong. <small>(4)</small></li>
+  <li>Does a dimension grow about as fast as its fact table? <small>(3)</small></li>
+  <li>Is there an explicit date dimension? <small>(2)</small></li>
+  <li>Are the keys independent of the source system's keys? <small>(5)</small></li>
+  <li>Is there a decision, per attribute, on what happens when it changes? <small>(5)</small></li>
+</ul>
+<h2>Across the warehouse</h2>
+<ul>
+  <li>Does "customer" mean the same thing everywhere? Same names, same values? <small>(6)</small></li>
+  <li>Is one process loaded several times for different departments? <small>(6)</small></li>
+</ul>
+</section>
+
+<section>
+<h2>Write the verdict</h2>
+<p>For each finding, one line:</p>
+<p><strong>Accept / amend / reject</strong> · what's wrong · <strong>which question gives a wrong or missing answer</strong> · the fix.</p>
+<p>If you can't name a question that suffers, it may be a matter of taste, not a flaw.</p>
+</section>
+
+<section>
+<h2>Two extra questions</h2>
+<dl>
+  <dt>For an inherited design</dt><dd>Is this deviation deliberate? Someone may have had a good reason. Then: keep, fix during the migration, or fix later?</dd>
+  <dt>For an agent's proposal</dt><dd>What did it assume without asking? Check the grain and keys against real data, not the description.</dd>
+</dl>
+</section>
+</div>
+</main>
+</body>
+</html>
