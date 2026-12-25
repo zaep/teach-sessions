@@ -14,6 +14,12 @@
 - Quiz options: same word count, similar length.
 - To verify: Trino's DECIMAL division rounds to a limited scale (DuckDB returned DOUBLE for the lesson 1 allocation), so the ported query may need a cast.
 
+## Phone access (asked for on 2026-12-25)
+- The learner reads lessons in the Claude mobile app through one artifact: https://claude.ai/artifact/Y6xURdNdnhJ1GsUWRAdhdX (slug `fbe03423-1c99-4885-b31e-f2346a3a10d6`, private to them).
+- After every lesson or reference change: `python3 build_artifact.py`, check at 390px wide, then republish `artifact/index.html` as `index.html` to that slug (`publish_files`, with the current `base_version` from `get_artifact`). Never create a second artifact.
+- Edit sources in lessons/, reference/ and assets/, not the generated page. Exercises stay in the repo.
+- Wide diagrams scroll sideways on phones; put what matters on the left or keep them narrow.
+
 ## Teaching approach
 - Every lesson: teach one concept, then critique something with it (a legacy table or an agent's proposal). Verdict format: accept / reject / amend, plus what goes wrong otherwise.
 - The learner's TDD course uses the same "verdict plus reason" format for agent proposals; reuse it.

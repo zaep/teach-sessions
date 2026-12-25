@@ -12,16 +12,24 @@
   The learner's text is kept in localStorage per page + index, so it survives reloads.
 */
 (function () {
-  function init() {
-    document.querySelectorAll(".reveal").forEach((box, i) => {
+  // Storage can be missing or blocked: the page must still work without it.
+  function load(key) { try { return localStorage.getItem(key) || ""; } catch { return ""; } }
+  function save(key, value) { try { localStorage.setItem(key, value); } catch { /* not kept */ } }
+
+  function init() { document.querySelectorAll("main").forEach(initPage); }
+
+  function initPage(page) {
+    page.querySelectorAll(".reveal").forEach((box, i) => {
       const model = box.querySelector(".model");
-      const key = "reveal:" + location.pathname + ":" + i;
+      const key = "reveal:" + (page.id || location.pathname) + ":" + i;
       const ta = document.createElement("textarea");
       ta.rows = 4;
+      ta.id = "reveal-" + (page.id || "page") + "-" + i;
+      ta.setAttribute("aria-label", "Your answer");
       ta.placeholder = "Write your answer first. Then compare.";
-      ta.value = localStorage.getItem(key) || "";
+      ta.value = load(key);
       ta.addEventListener("input", () => {
-        localStorage.setItem(key, ta.value);
+        save(key, ta.value);
         btn.disabled = ta.value.trim().length < 10;
       });
       const btn = document.createElement("button");

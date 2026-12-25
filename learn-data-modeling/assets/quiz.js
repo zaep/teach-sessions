@@ -10,13 +10,17 @@
 
   Include once per page:  <link rel="stylesheet" href="../assets/quiz.css">
                           <script src="../assets/quiz.js" defer></script>
-  A score line is written into any element with id="quiz-score".
+  A score line is written into the id="quiz-score" element of the same <main>.
+  Several lessons can live on one page (see build_artifact.py): each <main> is scored separately.
 */
 (function () {
-  function init() {
-    const quizzes = Array.from(document.querySelectorAll(".quiz"));
+  function init() { document.querySelectorAll("main").forEach(initPage); }
+
+  function initPage(page) {
+    const quizzes = Array.from(page.querySelectorAll(".quiz"));
+    if (!quizzes.length) return;
     let answered = 0, right = 0;
-    const scoreEl = document.getElementById("quiz-score");
+    const scoreEl = page.querySelector("[id=quiz-score]");
 
     function updateScore() {
       if (!scoreEl) return;
