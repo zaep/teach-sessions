@@ -7,7 +7,7 @@
 - Community preference for this topic: not asked yet (declined for TDD, accepted for Expo).
 
 ## Working notes
-- Kimball vs Medallion tension to teach explicitly (lesson 7): Databricks describes gold as "often highly aggregated", Kimball insists on atomic facts. Databricks also says gold is modelled "using a dimensional model". dbt's marts guide advises heavy denormalization, explicitly unlike a traditional Kimball star.
+- Kimball vs Medallion tension to teach explicitly (lesson 6): Databricks describes gold as "often highly aggregated", Kimball insists on atomic facts. Databricks also says gold is modelled "using a dimensional model". dbt's marts guide advises heavy denormalization, explicitly unlike a traditional Kimball star.
 - Fivetran star-vs-OBT benchmark: wide table 25-50% faster on Redshift, Snowflake, BigQuery. Doesn't test Trino. Vendor test: don't overclaim.
 - Keep exercise SQL portable to Trino (avoid DuckDB-only syntax in the queries the learner writes).
 - Assets copied from learn-tdd (style, quiz, reveal), plus `.rows` for sample table rows.
@@ -19,15 +19,16 @@
 - The learner's TDD course uses the same "verdict plus reason" format for agent proposals; reuse it.
 - Spine: Margy Ross, "Fistful of Flaws". `reference/design-review-checklist.html` holds all of it, tagged with the lesson that covers each item.
 - Deviation is not automatically a flaw. Ask: deliberate? what does it cost? fix now or after the migration?
-- Ask what the learner means by "Inmon-like" before writing lesson 4.
+- Legacy warehouse: see LR-0003. Data Vault resemblance is a hypothesis; ask for anonymised columns before building on it. Never ask for real names or data.
 
 ## Planned arc (adjust to learning records)
 1. Grain (0001, done)
-2. Reading a star: business process, facts, dimensions; Kimball's four steps, used forwards (design) and backwards (review)
-3. Reviewing fact tables: additivity, year-to-date columns, text and flags, header/line, fact table types
-4. Reviewing dimensions: codes, hierarchies, snowflaking; Kimball vs Inmon and judging a hybrid
-5. History: surrogate keys, SCD types 1 and 2
-6. Conformed dimensions and the bus matrix: finding inconsistencies across a grown warehouse
-7. Medallion: mapping legacy layers to bronze/silver/gold and dbt staging/intermediate/marts
-8. What changes on Trino/Iceberg compared with SQL Server (keys, constraints, indexes, partitioning), and star vs OBT. Research needed.
-9. Capstone: review an agent's proposal for a flawed legacy schema and write the review
+2. Event, thing or key? Classify tables by what a row is, not by name. Exercise: a retail warehouse with the same naming mix-up as the learner's
+3. History: surrogate vs durable keys, SCD2, point-in-time joins; SCD2 "facts" and Kimball's rare timespan fact tables
+4. Four styles side by side: Kimball, Inmon, Data Vault, wide table. Same data in each; recognise a hybrid
+5. Designing a star with the four steps; turning key table + history table into a proper dimension
+6. Medallion: which style in which layer; mapping legacy tables to bronze/silver/gold and dbt staging/intermediate/marts
+7. Reviewing facts and dimensions: the rest of Fistful of Flaws
+8. Conformed dimensions and the bus matrix
+9. What changes on Trino/Iceberg compared with SQL Server; star vs OBT. Research needed.
+10. Capstone: review an agent's proposal for a legacy schema and write the review

@@ -16,7 +16,7 @@
 - [Article: "Differences of Opinion", Margy Ross (2004)](https://www.kimballgroup.com/2004/03/differences-of-opinion/)
   Kimball vs Inmon's Corporate Information Factory, and hybrids. Written from the Kimball side. Use for: lesson 4.
 - [Design Tip #95: header/line patterns to avoid (2007)](https://www.kimballgroup.com/2007/10/design-tip-95-patterns-to-avoid-when-modeling-headerline-item-transactions/)
-  Two flawed ways to model orders and invoices. Use for: lesson 3.
+  Two flawed ways to model orders and invoices. Use for: lesson 7.
 
 ### Medallion
 - [Databricks docs: What is the medallion lakehouse architecture?](https://docs.databricks.com/aws/en/lakehouse/medallion)
@@ -34,7 +34,7 @@
 
 ### Physical platform
 - [Trino: Iceberg connector](https://trino.io/docs/current/connector/iceberg.html) · [Trino: dynamic filtering](https://trino.io/docs/current/admin/dynamic-filtering.html) · [Iceberg: partitioning](https://iceberg.apache.org/docs/latest/partitioning/)
-  Use for: the physical side of star vs wide table (lesson 8).
+  Use for: the physical side of star vs wide table (lesson 9).
 - [Fivetran: Star schema vs. OBT](https://www.fivetran.com/blog/star-schema-vs-obt)
   Vendor benchmark on Redshift, Snowflake and BigQuery; wide table 25–50% faster. Use for: the performance argument, with care (Trino not tested).
 

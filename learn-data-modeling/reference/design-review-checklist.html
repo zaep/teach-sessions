@@ -18,35 +18,40 @@
 <section>
 <h2>Before you start</h2>
 <ul>
-  <li>Which business process does this measure, and what do people ask of it? Without the requirements you can't judge a design. <small>(2)</small></li>
+  <li>Which business process does this measure, and what do people ask of it? Without the requirements you can't judge a design. <small>(5)</small></li>
+</ul>
+<h2>Every table</h2>
+<ul>
+  <li>Ignore the name. Is one row an <strong>event</strong>, a <strong>thing</strong> (or one version of it), or just a <strong>key</strong>? <small>(2)</small></li>
 </ul>
 <h2>Fact tables</h2>
 <ul>
   <li>Can you say the grain in one business sentence? Do two people say the same one? <small>(<a href="../lessons/0001-what-does-one-row-mean.html">1</a>)</small></li>
   <li>Is it the lowest practical level of detail? <small>(<a href="../lessons/0001-what-does-one-row-mean.html">1</a>)</small></li>
   <li>Is every number at that grain? <small>(<a href="../lessons/0001-what-does-one-row-mean.html">1</a>)</small></li>
-  <li>Any year-to-date or other running totals? <small>(3)</small></li>
-  <li>Any text, codes or flags that belong in a dimension? <small>(3)</small></li>
-  <li>Months as columns instead of rows? <small>(3)</small></li>
-  <li>More than about 20 foreign keys, or separate keys for brand, category and department? <small>(4)</small></li>
+  <li>Does it have valid-from and valid-to dates? Kimball calls that <a href="https://www.kimballgroup.com/data-warehouse-business-intelligence-resources/kimball-techniques/dimensional-modeling-techniques/timespan-fact-table/">an unusual pattern</a> for facts. It may be a dimension. <small>(3)</small></li>
+  <li>Any year-to-date or other running totals? <small>(7)</small></li>
+  <li>Any text, codes or flags that belong in a dimension? <small>(7)</small></li>
+  <li>Months as columns instead of rows? <small>(7)</small></li>
+  <li>More than about 20 foreign keys, or separate keys for brand, category and department? <small>(7)</small></li>
 </ul>
 </section>
 
 <section>
 <h2>Dimensions</h2>
 <ul>
-  <li>Does every code have a readable description? <small>(4)</small></li>
-  <li>Are hierarchies split into chains of tables (snowflaked) without a good reason? <small>(4)</small></li>
-  <li>Many bridge tables? The fact's grain may be wrong. <small>(4)</small></li>
-  <li>Does a dimension grow about as fast as its fact table? <small>(3)</small></li>
-  <li>Is there an explicit date dimension? <small>(2)</small></li>
-  <li>Are the keys independent of the source system's keys? <small>(5)</small></li>
-  <li>Is there a decision, per attribute, on what happens when it changes? <small>(5)</small></li>
+  <li>Does every code have a readable description? <small>(7)</small></li>
+  <li>Are hierarchies split into chains of tables (snowflaked) without a good reason? <small>(7)</small></li>
+  <li>Many bridge tables? The fact's grain may be wrong. <small>(7)</small></li>
+  <li>Does a dimension grow about as fast as its fact table? <small>(7)</small></li>
+  <li>Is there an explicit date dimension? <small>(5)</small></li>
+  <li>Are the keys independent of the source system's keys? <small>(3)</small></li>
+  <li>Is there a decision, per attribute, on what happens when it changes? <small>(3)</small></li>
 </ul>
 <h2>Across the warehouse</h2>
 <ul>
-  <li>Does "customer" mean the same thing everywhere? Same names, same values? <small>(6)</small></li>
-  <li>Is one process loaded several times for different departments? <small>(6)</small></li>
+  <li>Does "customer" mean the same thing everywhere? Same names, same values? <small>(8)</small></li>
+  <li>Is one process loaded several times for different departments? <small>(8)</small></li>
 </ul>
 </section>
 

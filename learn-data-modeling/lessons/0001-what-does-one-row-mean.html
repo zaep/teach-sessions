@@ -13,7 +13,7 @@
 <body>
 <main>
 
-<nav class="course">Data modeling · Lesson 1 of ~9 · <a href="../reference/grain-cheatsheet.html">grain cheat sheet</a> · <a href="../reference/design-review-checklist.html">review checklist</a></nav>
+<nav class="course">Data modeling · Lesson 1 of ~10 · <a href="../reference/grain-cheatsheet.html">grain cheat sheet</a> · <a href="../reference/design-review-checklist.html">review checklist</a></nav>
 
 <h1>What does one row mean?</h1>
 <p class="subtitle">Grain: the first modeling decision, and the first question in any design review.</p>
@@ -33,7 +33,7 @@
     <text x="560" y="98" fill="#2f6b3a">Kimball modeling</text>
   </g>
 </svg>
-<figcaption>Where this fits. Medallion says how clean the data is at each stage; Kimball says how to shape the tables. Databricks describes gold as the layer where you model data <q>using a dimensional model</q> (<a href="https://docs.databricks.com/aws/en/lakehouse/medallion">docs</a>). Lesson 7 covers the layers properly.</figcaption>
+<figcaption>Where this fits. Medallion says how clean the data is at each stage; Kimball says how to shape the tables. Databricks describes gold as the layer where you model data <q>using a dimensional model</q> (<a href="https://docs.databricks.com/aws/en/lakehouse/medallion">docs</a>). Lesson 6 covers the layers properly.</figcaption>
 </figure>
 
 <h2>1 · A table that gives wrong answers</h2>
@@ -59,7 +59,7 @@
 
 <div class="key">The <strong>grain</strong> is what exactly one row of the table represents. Here: <em>one row per product line on a customer's web order.</em></div>
 
-<p>Kimball calls declaring the grain <q>the pivotal step in a dimensional design</q> and <q>a binding contract on the design</q>. Every column has to be consistent with it, and <q>different grains must not be mixed in the same fact table</q> (<a href="https://www.kimballgroup.com/data-warehouse-business-intelligence-resources/kimball-techniques/dimensional-modeling-techniques/grain/">Kimball Group, Grain</a>).<span class="sidenote">A <strong>fact table</strong> stores the measurements of a business process: amounts, quantities, durations. Lesson 2 builds one.</span> Our table breaks the contract: <code>delivery_fee</code> is at order grain, in a table at order line grain.</p>
+<p>Kimball calls declaring the grain <q>the pivotal step in a dimensional design</q> and <q>a binding contract on the design</q>. Every column has to be consistent with it, and <q>different grains must not be mixed in the same fact table</q> (<a href="https://www.kimballgroup.com/data-warehouse-business-intelligence-resources/kimball-techniques/dimensional-modeling-techniques/grain/">Kimball Group, Grain</a>).<span class="sidenote">A <strong>fact table</strong> stores the measurements of a business process: amounts, quantities, durations. Lesson 2 is about recognising one.</span> Our table breaks the contract: <code>delivery_fee</code> is at order grain, in a table at order line grain.</p>
 
 <p>Two rules for a good declaration:</p>
 <ol class="steps">
@@ -71,7 +71,7 @@
 
 <p>Take a table with one row per hit that also carries <code>session_duration</code>. The duration repeats on every hit of the session, so <code>SUM</code> counts it many times. It's the same defect: a session-grain number in a hit-grain table.</p>
 
-<p>So the problem isn't that a table is <em>wide</em>. A one-big-table with a single, declared grain adds up correctly.<span class="sidenote">Wide tables can also be fast: a <a href="https://www.fivetran.com/blog/star-schema-vs-obt">Fivetran benchmark</a> measured 25–50% quicker queries than a star on Redshift, Snowflake and BigQuery. It didn't test Trino. Lesson 8 weighs this up.</span> Repeating <em>descriptions</em> (browser, product name) on each row is harmless, because nobody sums them. Repeating <em>numbers</em> from a coarser grain is what hurts.</p>
+<p>So the problem isn't that a table is <em>wide</em>. A one-big-table with a single, declared grain adds up correctly.<span class="sidenote">Wide tables can also be fast: a <a href="https://www.fivetran.com/blog/star-schema-vs-obt">Fivetran benchmark</a> measured 25–50% quicker queries than a star on Redshift, Snowflake and BigQuery. It didn't test Trino. Lesson 9 weighs this up.</span> Repeating <em>descriptions</em> (browser, product name) on each row is harmless, because nobody sums them. Repeating <em>numbers</em> from a coarser grain is what hurts.</p>
 
 <h2>4 · Two ways to fix it</h2>
 
@@ -204,11 +204,11 @@ FROM allocated GROUP BY category ORDER BY category;</pre>
   </div>
 </div>
 
-<div class="callout"><strong>Primary source:</strong> read Ralph Kimball's <a href="https://www.kimballgroup.com/2003/03/declaring-the-grain/"><em>Declaring the Grain</em></a> (2003), about ten minutes. Watch how the doctor's bill example gets its dimensions almost for free once the grain is fixed. That's lesson 2.</div>
+<div class="callout"><strong>Primary source:</strong> read Ralph Kimball's <a href="https://www.kimballgroup.com/2003/03/declaring-the-grain/"><em>Declaring the Grain</em></a> (2003), about ten minutes. Watch how the doctor's bill example gets its dimensions almost for free once the grain is fixed. We design one in lesson 5.</div>
 
 <footer class="lesson-end">
 <p><strong>Stuck or curious?</strong> Ask me, your agent, anything: "what if the source has no line number?", "how do I combine two fact tables safely?", "is our sessions table a fact table?". Your questions shape the next lesson.</p>
-<p>Reference: <a href="../reference/grain-cheatsheet.html">Grain cheat sheet</a> · <a href="../reference/design-review-checklist.html">Design review checklist</a> · Next: Lesson 2 · Reading a star schema (not written yet)</p>
+<p>Reference: <a href="../reference/grain-cheatsheet.html">Grain cheat sheet</a> · <a href="../reference/design-review-checklist.html">Design review checklist</a> · Next: Lesson 2 · Event, thing or key? (not written yet)</p>
 </footer>
 
 </main>
