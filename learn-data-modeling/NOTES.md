@@ -19,7 +19,7 @@
 - The learner's TDD course uses the same "verdict plus reason" format for agent proposals; reuse it.
 - Spine: Margy Ross, "Fistful of Flaws". `reference/design-review-checklist.html` holds all of it, tagged with the lesson that covers each item.
 - Deviation is not automatically a flaw. Ask: deliberate? what does it cost? fix now or after the migration?
-- Legacy warehouse: see LR-0003. Data Vault resemblance is a hypothesis; ask for anonymised columns before building on it. Never ask for real names or data.
+- Legacy warehouse: see LR-0003. Not an intentional Data Vault (confirmed via its architect); use the comparison only to explain the key/history split. Default target to teach: light silver + Kimball gold. Never ask for real names or data.
 
 ## Planned arc (adjust to learning records)
 1. Grain (0001, done)
