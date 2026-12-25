@@ -17,6 +17,12 @@
   Kimball vs Inmon's Corporate Information Factory, and hybrids. Written from the Kimball side. Use for: lesson 4.
 - [Design Tip #95: header/line patterns to avoid (2007)](https://www.kimballgroup.com/2007/10/design-tip-95-patterns-to-avoid-when-modeling-headerline-item-transactions/)
   Two flawed ways to model orders and invoices. Use for: lesson 7.
+- [Timespan tracking in fact tables](https://www.kimballgroup.com/data-warehouse-business-intelligence-resources/kimball-techniques/dimensional-modeling-techniques/timespan-fact-table/) · [SCD type 2](https://www.kimballgroup.com/data-warehouse-business-intelligence-resources/kimball-techniques/dimensional-modeling-techniques/type-2/)
+  When effective dates belong on a fact (rare) and on a dimension (normal). Use for: judging SCD2 "facts", lesson 3.
+
+### Data Vault
+- [Databricks: What is a Data Vault?](https://www.databricks.com/blog/what-is-data-vault)
+  Hubs, links and satellites, and placing them in silver with Kimball marts in gold. Vendor page. Use for: recognising the pattern, lessons 4 and 6.
 
 ### Medallion
 - [Databricks docs: What is the medallion lakehouse architecture?](https://docs.databricks.com/aws/en/lakehouse/medallion)
@@ -28,7 +34,7 @@
 - [How we structure our dbt projects](https://docs.getdbt.com/best-practices/how-we-structure/1-guide-overview) · [Marts](https://docs.getdbt.com/best-practices/how-we-structure/4-marts)
   Staging, intermediate, marts. The marts page openly departs from Kimball. Use for: mapping layers to dbt folders.
 - [Building a Kimball dimensional model with dbt](https://docs.getdbt.com/blog/kimball-dimensional-model)
-  Hands-on tutorial that runs on DuckDB. Use for: building a star in dbt after lesson 2.
+  Hands-on tutorial that runs on DuckDB. Use for: building a star in dbt after lesson 5.
 - [dbt Trino configurations](https://docs.getdbt.com/reference/resource-configs/trino-configs)
   Use for: carrying exercises over to the work platform.
 
