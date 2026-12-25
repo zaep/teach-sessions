@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lesson 1 · What does one row mean?</title>
+<link rel="stylesheet" href="../assets/style.css">
+<link rel="stylesheet" href="../assets/quiz.css">
+<link rel="stylesheet" href="../assets/reveal.css">
+<script src="../assets/quiz.js" defer></script>
+<script src="../assets/reveal.js" defer></script>
+</head>
+<body>
+<main>
+
+<nav class="course">Data modeling · Lesson 1 of ~8 · <a href="../reference/grain-cheatsheet.html">grain cheat sheet</a></nav>
+
+<h1>What does one row mean?</h1>
+<p class="subtitle">Grain: the first modeling decision, and the reason wide tables double count.</p>
+
+<p>By the end of this lesson you can state the <strong>grain</strong> of a table in one sentence and spot the columns that don't belong in it. You can use that on any table you migrate, whatever model it ends up in. Allow about fifteen minutes, plus ten for the DuckDB exercise.</p>
+
+<figure>
+<svg viewBox="0 0 640 118" role="img" aria-label="Data flows from sources through bronze, silver and gold. Kimball modeling applies in gold.">
+  <defs><marker id="a" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" fill="#6b6760"/></marker></defs>
+  <g font-family="Georgia, serif" font-size="15" text-anchor="middle">
+    <g fill="none" stroke="#1d1d1b"><rect x="150" y="12" width="130" height="58"/><rect x="320" y="12" width="130" height="58"/><rect x="490" y="12" width="140" height="58" stroke="#2f6b3a" stroke-width="2.5"/></g>
+    <text x="55" y="46">sources</text>
+    <text x="215" y="37">bronze</text><text x="215" y="57" font-size="12" fill="#6b6760">raw</text>
+    <text x="385" y="37">silver</text><text x="385" y="57" font-size="12" fill="#6b6760">validated</text>
+    <text x="560" y="37">gold</text><text x="560" y="57" font-size="12" fill="#6b6760">ready for analysis</text>
+    <g stroke="#6b6760" marker-end="url(#a)"><line x1="92" y1="41" x2="146" y2="41"/><line x1="282" y1="41" x2="316" y2="41"/><line x1="452" y1="41" x2="486" y2="41"/></g>
+    <text x="560" y="98" fill="#2f6b3a">Kimball modeling</text>
+  </g>
+</svg>
+<figcaption>Where this fits. Medallion says how clean the data is at each stage; Kimball says how to shape the tables. Databricks describes gold as the layer where you model data <q>using a dimensional model</q> (<a href="https://docs.databricks.com/aws/en/lakehouse/medallion">docs</a>). Lesson 6 covers the layers properly.</figcaption>
+</figure>
+
+<h2>1 · A table that gives wrong answers</h2>
+
+<p>Here are three web orders from a coffee shop, in the kind of wide table you know well.</p>
+
+<div class="rows"><table>
+<thead><tr><th>order_id</th><th>line_number</th><th>product_name</th><th class="num">quantity</th><th class="num">line_amount</th><th class="num">delivery_fee</th></tr></thead>
+<tbody>
+<tr><td>1001</td><td>1</td><td>Espresso beans</td><td class="num">2</td><td class="num">24.00</td><td class="num">5.00</td></tr>
+<tr><td>1001</td><td>2</td><td>Filter paper</td><td class="num">1</td><td class="num">4.00</td><td class="num">5.00</td></tr>
+<tr class="group-end"><td>1001</td><td>3</td><td>Milk jug</td><td class="num">1</td><td class="num">18.00</td><td class="num">5.00</td></tr>
+<tr class="group-end"><td>1002</td><td>1</td><td>Espresso beans</td><td class="num">1</td><td class="num">12.00</td><td class="num">5.00</td></tr>
+<tr><td>1003</td><td>1</td><td>Milk jug</td><td class="num">1</td><td class="num">18.00</td><td class="num">3.00</td></tr>
+<tr><td>1003</td><td>2</td><td>Filter paper</td><td class="num">3</td><td class="num">12.00</td><td class="num">3.00</td></tr>
+</tbody>
+<tfoot><tr><td>SUM</td><td></td><td></td><td class="num">9</td><td class="num good">88.00</td><td class="num bad">26.00</td></tr></tfoot>
+</table></div>
+
+<p>Revenue is right: 88.00. The delivery total is wrong. The shop charged 5 + 5 + 3 = <strong>13.00</strong>, not 26.00. The SQL is fine and no data is missing. The trouble is that <code>line_amount</code> describes an <em>order line</em> while <code>delivery_fee</code> describes an <em>order</em>, and an order has several rows.</p>
+
+<h2>2 · Grain</h2>
+
+<div class="key">The <strong>grain</strong> is what exactly one row of the table represents. Here: <em>one row per product line on a customer's web order.</em></div>
+
+<p>Kimball calls declaring the grain <q>the pivotal step in a dimensional design</q> and <q>a binding contract on the design</q>. Every column has to be consistent with it, and <q>different grains must not be mixed in the same fact table</q> (<a href="https://www.kimballgroup.com/data-warehouse-business-intelligence-resources/kimball-techniques/dimensional-modeling-techniques/grain/">Kimball Group, Grain</a>).<span class="sidenote">A <strong>fact table</strong> stores the measurements of a business process: amounts, quantities, durations. Lesson 2 builds one.</span> Our table breaks the contract: <code>delivery_fee</code> is at order grain, in a table at order line grain.</p>
+
+<p>Two rules for a good declaration:</p>
+<ol class="steps">
+  <li><strong>Say it in business terms, not as a list of keys.</strong> Listing dimensions and calling that the grain is <q>the most common mistake in my students' designs</q> (<a href="https://www.kimballgroup.com/2003/03/declaring-the-grain/">Kimball, 2003</a>). "Order and product" sounds like a grain, until a customer's order has the same product on two lines.</li>
+  <li><strong>Prefer the atomic grain</strong>, the lowest level the process captures, because it <q>withstands the assault of unpredictable user queries</q> (<a href="https://www.kimballgroup.com/data-warehouse-business-intelligence-resources/kimball-techniques/dimensional-modeling-techniques/grain/">Grain</a>). You can always sum lines up to days. You can't split days back into lines.</li>
+</ol>
+
+<h2>3 · You've met this in web analytics</h2>
+
+<p>Take a table with one row per hit that also carries <code>session_duration</code>. The duration repeats on every hit of the session, so <code>SUM</code> counts it many times. It's the same defect: a session-grain number in a hit-grain table.</p>
+
+<p>So the problem isn't that a table is <em>wide</em>. A one-big-table with a single, declared grain adds up correctly.<span class="sidenote">Wide tables can also be fast: a <a href="https://www.fivetran.com/blog/star-schema-vs-obt">Fivetran benchmark</a> measured 25–50% quicker queries than a star on Redshift, Snowflake and BigQuery. It didn't test Trino. Lesson 7 weighs this up.</span> Repeating <em>descriptions</em> (browser, product name) on each row is harmless, because nobody sums them. Repeating <em>numbers</em> from a coarser grain is what hurts.</p>
+
+<h2>4 · Two ways to fix it</h2>
+
+<table class="tradeoff">
+<thead><tr><th></th><th>Allocate it down</th><th>Give it its own table</th></tr></thead>
+<tbody>
+<tr><td>How</td><td>split each order's fee across its lines, e.g. by share of <code>line_amount</code></td><td>a second fact table, one row per order</td></tr>
+<tr><td>You can</td><td>sum it, and slice it by product</td><td>sum it, and slice it by date or customer, not by product</td></tr>
+<tr><td>You need</td><td>an allocation rule the business agrees with</td><td>care when combining the two tables</td></tr>
+</tbody></table>
+
+<p>For this exact case, a header-level delivery charge, Kimball's advice is to <q>strive to allocate the header facts down to the line level based on rules provided by the business</q> (<a href="https://www.kimballgroup.com/data-warehouse-business-intelligence-resources/kimball-techniques/dimensional-modeling-techniques/allocated-fact/">Allocated Facts</a>). When no fair rule exists, as with session duration, use a table per grain.</p>
+
+<h2>5 · Check yourself</h2>
+<p>Answer from memory.</p>
+
+<div class="quiz" data-correct="2">
+  <p class="q">Which is the best grain declaration for a shop's till data?</p>
+  <ol class="options">
+    <li>One row per store, date, product and customer</li>
+    <li>One row for each figure the dashboard needs</li>
+    <li>One row per line on a customer's receipt</li>
+    <li>One row per sale, with totals where available</li>
+  </ol>
+  <div class="why">It names a business event. The first is a list of dimensions, and it breaks when a customer buys the same product twice in a day. The second models a report, not a process. The last mixes grains.</div>
+</div>
+
+<div class="quiz" data-correct="1">
+  <p class="q">A stock table has one row per product, store and week. Which number breaks the grain?</p>
+  <ol class="options">
+    <li>Units on hand</li>
+    <li>Store floor area</li>
+    <li>Units on order</li>
+    <li>Days of supply</li>
+  </ol>
+  <div class="why">Floor area depends only on the store, so it repeats for every product and every week. Summing it is meaningless. It belongs with the store's own description. The other three are measured per product, store and week.</div>
+</div>
+
+<div class="quiz" data-correct="0">
+  <p class="q">In the hit-level table, what does <code>AVG(session_duration)</code> return?</p>
+  <ol class="options">
+    <li>An average weighted towards sessions with many hits</li>
+    <li>An average weighted towards sessions with few hits</li>
+    <li>The correct average, since AVG ignores repeated values</li>
+    <li>The correct average, but slower to compute overall</li>
+  </ol>
+  <div class="why">A session with 40 hits counts 40 times. This is worse than the broken SUM, because the result looks plausible.</div>
+</div>
+
+<div class="quiz" data-correct="3">
+  <p class="q">Finance only asks for daily revenue per store. Which grain do you store as the base table?</p>
+  <ol class="options">
+    <li>Store per day, exactly as requested</li>
+    <li>Store per day, for faster queries</li>
+    <li>Receipt and line rows, stored together</li>
+    <li>Receipt line, then aggregate when queried</li>
+  </ol>
+  <div class="why">Start atomic: next month they'll ask by product. A daily summary can be added on top for speed, but it doesn't replace the detail.</div>
+</div>
+
+<div class="quiz" data-correct="1">
+  <p class="q">Marketing wants delivery fees by product category. What do you do with the order's fee?</p>
+  <ol class="options">
+    <li>Repeat the fee on every line</li>
+    <li>Allocate the fee across order lines</li>
+    <li>Keep the fee in order tables</li>
+    <li>Average the fee across all orders</li>
+  </ol>
+  <div class="why">Category exists only at line level, so the fee has to come down to that level using a rule the business agrees with. An order-level table gives correct totals but can't be sliced by category.</div>
+</div>
+
+<p id="quiz-score"></p>
+
+<h2>6 · Find the grain of an unknown table</h2>
+
+<p>In a migration, nobody hands you the grain. You form a hypothesis, then test it. <a href="../exercises/lesson1/setup.sql"><code>exercises/lesson1/setup.sql</code></a> builds a 1,000-order version of the table above. From <code>exercises/lesson1/</code>:</p>
+
+<pre>uvx --from duckdb-cli duckdb lesson1.duckdb
+.read setup.sql
+SELECT * FROM orders_wide LIMIT 10;</pre>
+
+<ol class="steps">
+  <li>Test the hypothesis "one row per product in an order": write a query that returns every violation.</li>
+  <li>Find the combination of columns that <em>is</em> unique, then say the grain in business words.</li>
+  <li>Compute the true total delivery fee, and compare it with the naive <code>SUM</code>.</li>
+  <li>Allocate the fee to lines by share of <code>line_amount</code> and report it per <code>category</code>. The categories must add up to your answer from step 3.</li>
+</ol>
+
+<details><summary>Solution (try it first)</summary>
+<p><strong>1.</strong> 50 violations: some orders have the same product on two lines.</p>
+<pre>SELECT order_id, product_id, count(*) AS n
+FROM orders_wide
+GROUP BY order_id, product_id
+HAVING count(*) > 1;</pre>
+<p><strong>2.</strong> The same query on <code>order_id, line_number</code> returns no rows. Grain: <em>one row per product line on a customer's web order</em>. Data can disprove a grain but never prove it: "no duplicates so far" still needs someone who knows the source system to confirm it.</p>
+<p><strong>3.</strong> 4,267.30. The naive <code>SUM</code> gives 10,672.20, two and a half times too much.</p>
+<pre>SELECT sum(delivery_fee)
+FROM (SELECT order_id, max(delivery_fee) AS delivery_fee
+      FROM orders_wide GROUP BY order_id) AS o;</pre>
+<p><strong>4.</strong> Coffee 1,551.48 · Equipment 2,462.52 · Supplies 253.30 · together 4,267.30.</p>
+<pre>WITH allocated AS (
+  SELECT category,
+         delivery_fee * line_amount
+           / sum(line_amount) OVER (PARTITION BY order_id) AS fee
+  FROM orders_wide
+)
+SELECT category, round(sum(fee), 2) AS delivery_fee
+FROM allocated GROUP BY category ORDER BY category;</pre>
+<p>If you store the allocated fee rounded to cents, a cent can go missing per order. Give the remainder to one of the lines.</p>
+</details>
+
+<p class="callout"><strong>Take it to work.</strong> The query from step 1 can run as a dbt test: the built-in <code>unique</code> for a single key column, or <a href="https://github.com/dbt-labs/dbt-utils#unique_combination_of_columns-source"><code>unique_combination_of_columns</code></a> from the dbt_utils package for several. A one-sentence grain in each model's description, plus a uniqueness test on its key, is a cheap habit to start in the migration.</p>
+
+<div class="reveal">
+  <p class="prompt">Pick a wide table from your job. Write its grain in one business sentence. Then name one numeric column that isn't at that grain, and how you'd fix it.</p>
+  <div class="model">
+    <p>For example: "One row per page view by a visitor on our website. <code>session_duration</code> is at session grain. There's no sensible way to split it across page views, so it moves to a table with one row per session."</p>
+    <p>Check yours: is the sentence about an event, not a list of keys? If you couldn't write it without "or" or "sometimes", you've probably found a mixed-grain table. Tell me about it.</p>
+  </div>
+</div>
+
+<div class="callout"><strong>Primary source:</strong> read Ralph Kimball's <a href="https://www.kimballgroup.com/2003/03/declaring-the-grain/"><em>Declaring the Grain</em></a> (2003), about ten minutes. Watch how the doctor's bill example gets its dimensions almost for free once the grain is fixed. That's lesson 2.</div>
+
+<footer class="lesson-end">
+<p><strong>Stuck or curious?</strong> Ask me, your agent, anything: "what if the source has no line number?", "how do I combine two fact tables safely?", "is our sessions table a fact table?". Your questions shape the next lesson.</p>
+<p>Reference: <a href="../reference/grain-cheatsheet.html">Grain cheat sheet</a> · Next: Lesson 2 · Facts and dimensions (not written yet)</p>
+</footer>
+
+</main>
+</body>
+</html>

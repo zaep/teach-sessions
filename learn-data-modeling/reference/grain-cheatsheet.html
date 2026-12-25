@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Grain cheat sheet</title>
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body class="reference">
+<main>
+<nav class="course">Data modeling · reference · lessons: <a href="../lessons/0001-what-does-one-row-mean.html">1</a></nav>
+<h1>Grain cheat sheet</h1>
+<p class="subtitle">What does one row mean?</p>
+
+<div class="ref-grid">
+<section>
+<h2>Declare it</h2>
+<p>"One row per <em>[business event or thing]</em>."</p>
+<ul>
+  <li>In business words, not a list of keys.</li>
+  <li>Before choosing dimensions or facts.</li>
+  <li>Atomic by default; summaries are extras for speed.</li>
+  <li>One grain per fact table.</li>
+</ul>
+<p><small>Sources: <a href="https://www.kimballgroup.com/data-warehouse-business-intelligence-resources/kimball-techniques/dimensional-modeling-techniques/grain/">Kimball Group, Grain</a>; <a href="https://www.kimballgroup.com/2003/03/declaring-the-grain/">Declaring the Grain</a></small></p>
+</section>
+
+<section>
+<h2>Test it</h2>
+<pre>-- any row returned disproves the grain
+SELECT key_1, key_2, count(*) AS n
+FROM some_table
+GROUP BY key_1, key_2
+HAVING count(*) > 1;</pre>
+<p>No rows means "not disproved". Confirm with someone who knows the source.</p>
+</section>
+
+<section>
+<h2>Spot the misfit</h2>
+<p>For each numeric column, ask: <strong>does it change from row to row, or repeat across a group of rows?</strong> If it repeats because it describes the group, it's at a coarser grain, and SUM and AVG are both wrong.</p>
+<ul>
+  <li>Order delivery fee on order lines</li>
+  <li>Session duration on hits</li>
+  <li>Store floor area on weekly stock rows</li>
+</ul>
+<p>Repeated <em>descriptions</em> (product name, browser) are harmless.</p>
+</section>
+
+<section>
+<h2>Fix it</h2>
+<dl>
+  <dt>Allocate down</dt><dd>A fair rule exists and you need the finer slices. <small>(<a href="https://www.kimballgroup.com/data-warehouse-business-intelligence-resources/kimball-techniques/dimensional-modeling-techniques/allocated-fact/">Allocated Facts</a>)</small></dd>
+  <dt>Separate fact table</dt><dd>No fair rule exists: one table per grain.</dd>
+  <dt>Move to the dimension</dt><dd>It describes a thing, not an event (floor area → store).</dd>
+</dl>
+</section>
+
+<section>
+<h2>Terms</h2>
+<dl>
+  <dt>Grain</dt><dd>What exactly one row represents.</dd>
+  <dt>Atomic grain</dt><dd>The lowest level at which a business process captures data.</dd>
+  <dt>Mixed grain</dt><dd>Numbers from different levels of detail in one table.</dd>
+  <dt>Fact table</dt><dd>Holds the measurements of a business process.</dd>
+  <dt>Allocation</dt><dd>Splitting a coarser number across finer rows by an agreed rule.</dd>
+</dl>
+</section>
+</div>
+</main>
+</body>
+</html>
